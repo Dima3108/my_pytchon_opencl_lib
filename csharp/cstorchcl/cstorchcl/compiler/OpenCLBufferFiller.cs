@@ -81,5 +81,31 @@ namespace cstorchcl.compiler
                 );
             }
         }
+        public static unsafe void MultiFillZero(NOpenCL.Buffer[] buffers, int[]sizes)
+        {
+            string kernel = @"__kernel void MultiZero(";
+            for(int i = 0; i < buffers.Length; i++)
+            {
+                kernel += $"__global float*buf{i},";
+            }
+            kernel += "){\n int tid=get_global_id(0);\n";
+            for(int p = 0; p < sizes.Length; p++)
+            {
+                kernel += $"buf{p}[min(tid,{sizes[p]-1})=0;\n";
+            }
+            kernel += "\n}\n";
+            NOpenCL.Program program = JITProgramCache.GetOrCompile(buffers[0].Context, buffers[0].Context.Devices[0], kernel);
+            int max = sizes[0];
+            using(Kernel ker = program.CreateKernel("MultiZero"))
+            {
+                for (int i = 0; i < buffers.Length; i++) {
+                    ker.Arguments[i].SetValue(buffers[i]);
+                    if (sizes[i] > max)
+                        max = sizes[i];
+                        }
+                var queuq = DeviceQueueRegistry.GetCurrent();
+                queuq.EnqueueNDRangeKernel(ker, new[] { (IntPtr)max }, new nint[] { (IntPtr)256 });
+            }
+        }
     }
 }

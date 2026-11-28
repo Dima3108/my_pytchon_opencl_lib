@@ -17,14 +17,14 @@ namespace cstorchcl.compiler
         /// </summary>
         public static Program GetOrCompile(Context context, Device device, string sourceCode)
         {
-            lock (_lock)
+            //lock (_lock)
             {
                 // В качестве ключа используем хэш-код исходного текста (или сам текст)
                 if (_cache.TryGetValue(sourceCode, out var program))
                 {
                     return program;
                 }
-#if DEBUG
+#if false
                     File.WriteAllText("localkernel.cl", sourceCode);
 #endif
                 try

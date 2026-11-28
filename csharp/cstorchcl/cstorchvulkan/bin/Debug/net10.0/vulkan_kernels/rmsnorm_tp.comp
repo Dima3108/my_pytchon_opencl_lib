@@ -1,0 +1,133 @@
+#version 450
+#extension GL_EXT_shader_explicit_arithmetic_types_float16 : enable
+
+layout(local_size_x = 256, local_size_y = 1, local_size_z = 1) in;
+
+layout(std430, binding = 0) readonly buffer Buf0 { float b0[]; }; // Fwd: X         | Bwd: gradOutput
+layout(std430, binding = 1) readonly buffer Buf1 { float b1[]; }; // Fwd: gamma     | Bwd: X
+layout(std430, binding = 2) buffer Buf2          { float b2[]; }; // Fwd: Y         | Bwd: gamma
+layout(std430, binding = 3) buffer Buf3          { float b3[]; }; // Fwd: invRms    | Bwd: invRms
+layout(std430, binding = 4) buffer Buf4          { float b4[]; }; // Fwd: unused    | Bwd: gradX
+layout(std430, binding = 5) buffer Buf5          { float b5[]; }; // Fwd: unused    | Bwd: gradGammaPart [numRows * shardDim]
+layout(std430, binding = 6) buffer SharedBuf     { float shared_comm[]; }; // [numRows * deviceCount]
+
+layout(push_constant) uniform PushConsts {
+    uint numRows;
+    uint shardDim;
+    uint totalDModel;
+    uint deviceIndex;
+    uint deviceCount;
+    uint mode;      // 1 = Fwd_Stage1, 2 = Fwd_Stage2, 3 = Bwd_Stage1, 4 = Bwd_Stage2
+    float eps;
+} pc;
+
+shared float sdata[256];
+
+
+void main() {
+    uint row = gl_WorkGroupID.x;
+    uint tid = gl_LocalInvocationID.x;
+    if (row >= pc.numRows) return;
+
+    uint rowOffset = row * pc.shardDim;
+
+    // ========================================================================
+    // FORWARD STAGE 1: Локальная сумма квадратов -> запись в SharedBuf
+    // ========================================================================
+    if (pc.mode == 1) {
+        float localSum = 0.0;
+        for (uint i = tid; i < pc.shardDim; i += 256) {
+            float val = b0[rowOffset + i];
+            localSum += val * val;
+        }
+        sdata[tid] = localSum;
+        barrier();
+
+        for (uint s = 128; s > 0; s >>= 1) {
+            if (tid < s) sdata[tid] += sdata[tid + s];
+            barrier();
+        }
+
+        if (tid == 0) {
+            shared_comm[row * pc.deviceCount + pc.deviceIndex] = sdata[0];
+        }
+    }
+    // ========================================================================
+    // FORWARD STAGE 2: Чтение сумм из SharedBuf -> вычисление invRms и Y
+    // ========================================================================
+    else if (pc.mode == 2) {
+        if (tid == 0) {
+            float totalSumSq = 0.0;
+            uint baseIdx = row * pc.deviceCount;
+            for (uint d = 0; d < pc.deviceCount; d++) {
+                totalSumSq += shared_comm[baseIdx + d];
+            }
+            sdata[0] = inversesqrt((totalSumSq / float(pc.totalDModel)) + pc.eps);
+            b3[row] = sdata[0]; // Сохраняем invRms для Backward прохода
+        }
+        barrier();
+
+        float invRms = sdata[0];
+        for (uint i = tid; i < pc.shardDim; i += 256) {
+            b2[rowOffset + i] = b0[rowOffset + i] * invRms * b1[i];
+        }
+    }
+    // ========================================================================
+    // BACKWARD STAGE 1: Локальная сумма (gradOut * gamma * X) и gradGammaPart
+    // ========================================================================
+    else if (pc.mode == 3) {
+        float invRms = b3[row];
+        float localDot = 0.0;
+
+        for (uint i = tid; i < pc.shardDim; i += 256) {
+            float gOut = b0[rowOffset + i];
+            float xVal = b1[rowOffset + i];
+            float gam  = b2[i];
+
+            // Частичный градиент по весам gamma для данной строки
+            b5[rowOffset + i] = gOut * xVal * invRms;
+
+            // Вклад в скалярное произведение по всей строке
+            localDot += gOut * gam * xVal;
+        }
+
+        sdata[tid] = localDot;
+        barrier();
+
+        for (uint s = 128; s > 0; s >>= 1) {
+            if (tid < s) sdata[tid] += sdata[tid + s];
+            barrier();
+        }
+
+        if (tid == 0) {
+            shared_comm[row * pc.deviceCount + pc.deviceIndex] = sdata[0];
+        }
+    }
+    // ========================================================================
+    // BACKWARD STAGE 2: Чтение сумм из SharedBuf -> расчет gradX
+    // ========================================================================
+    else if (pc.mode == 4) {
+        if (tid == 0) {
+            float totalDot = 0.0;
+            uint baseIdx = row * pc.deviceCount;
+            for (uint d = 0; d < pc.deviceCount; d++) {
+                totalDot += shared_comm[baseIdx + d];
+            }
+            sdata[0] = totalDot;
+        }
+        barrier();
+
+        float totalDot = sdata[0];
+        float invRms = b3[row];
+        float invRms3 = invRms * invRms * invRms;
+        float scale = totalDot * invRms3 / float(pc.totalDModel);
+
+        for (uint i = tid; i < pc.shardDim; i += 256) {
+            float gOut = b0[rowOffset + i];
+            float xVal = b1[rowOffset + i];
+            float gam  = b2[i];
+
+            b4[rowOffset + i] = (gOut * gam * invRms) - (xVal * scale);
+        }
+    }
+}

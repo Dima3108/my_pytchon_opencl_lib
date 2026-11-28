@@ -1,0 +1,14 @@
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\cstorchvulkan\bin\Release\net10.0\cstorchvulkan.deps.json
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\cstorchvulkan\bin\Release\net10.0\cstorchvulkan.dll
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\cstorchvulkan\bin\Release\net10.0\cstorchvulkan.pdb
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\cstorchvulkan\obj\Release\net10.0\cstorchvulkan.csproj.AssemblyReference.cache
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\cstorchvulkan\obj\Release\net10.0\cstorchvulkan.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\cstorchvulkan\obj\Release\net10.0\cstorchvulkan.AssemblyInfoInputs.cache
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\cstorchvulkan\obj\Release\net10.0\cstorchvulkan.AssemblyInfo.cs
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\cstorchvulkan\obj\Release\net10.0\cstorchvulkan.csproj.CoreCompileInputs.cache
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\cstorchvulkan\obj\Release\net10.0\cstorchvulkan.sourcelink.json
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\cstorchvulkan\obj\Release\net10.0\cstorchvulkan.dll
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\cstorchvulkan\obj\Release\net10.0\refint\cstorchvulkan.dll
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\cstorchvulkan\obj\Release\net10.0\cstorchvulkan.pdb
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\cstorchvulkan\obj\Release\net10.0\ref\cstorchvulkan.dll
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\cstorchvulkan\obj\Release\net10.0\cstorchv.B81A9FF5.Up2Date

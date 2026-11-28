@@ -86,7 +86,7 @@ optimizer.ZeroGrad();
                     // 1. Forward
                     Stopwatch swFwd = Stopwatch.StartNew();
                     Tensor pred = block.Forward(xTensor);
-                    queue.Finish();
+                   queue.Finish();
                     swFwd.Stop();
 
                     // 2. Loss
@@ -96,7 +96,7 @@ optimizer.ZeroGrad();
                     // 3. Backward
                     Stopwatch swBwd = Stopwatch.StartNew();
                     AutoGrad.Backward(loss, computeContext.Context);
-                    queue.Finish();
+                   queue.Finish();
                     swBwd.Stop();
 
                     // Проверка градиентов на 1-й эпохе

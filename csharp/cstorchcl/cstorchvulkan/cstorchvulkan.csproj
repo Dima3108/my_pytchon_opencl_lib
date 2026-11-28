@@ -1,0 +1,216 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Silk.NET.Shaderc" Version="2.23.0" />
+    <PackageReference Include="Silk.NET.Vulkan" Version="2.23.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="vulkan_klernels\**\*.spv">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="vulkan_kernels\base_activations_functions.slang">
+      <CopyToOutputDirectory>// base_activations_functions.slang
+
+// ============================================================================
+// 1. МАТЕМАТИЧЕСКИЕ ФУНКЦИИ (FORWARD)
+// ============================================================================
+
+T nn_sin&lt;T : __BuiltinFloatingPointType&gt;(T x) { return sin(x); }
+T nn_cos&lt;T : __BuiltinFloatingPointType&gt;(T x) { return cos(x); }
+T nn_tanh&lt;T : __BuiltinFloatingPointType&gt;(T x) { return tanh(x); }
+
+T nn_relu&lt;T : __BuiltinFloatingPointType&gt;(T x)
+{
+    return max(x, T(0.0));
+}
+
+T nn_elu&lt;T : __BuiltinFloatingPointType&gt;(T x, T alpha)
+{
+    return x &gt; T(0.0) ? x : alpha * (exp(x) - T(1.0));
+}
+
+T nn_sigmoid&lt;T : __BuiltinFloatingPointType&gt;(T x)
+{
+    return T(1.0) / (T(1.0) + exp(-x));
+}
+
+T nn_silu&lt;T : __BuiltinFloatingPointType&gt;(T x)
+{
+    return x * nn_sigmoid(x);
+}
+
+T nn_gelu&lt;T : __BuiltinFloatingPointType&gt;(T x)
+{
+    // Используем float внутри для точности аппроксимации tanh, затем приводим обратно к T
+    float xf = float(x);
+    float x_cubed = xf * xf * xf;
+    float inner = 0.79788456f * (xf + 0.044715f * x_cubed);
+    return T(0.5f * xf * (1.0f + tanh(inner)));
+}
+
+// ============================================================================
+// 2. ПРОИЗВОДНЫЕ ПО X (BACKWARD)
+// ============================================================================
+
+T nn_sin_backward&lt;T : __BuiltinFloatingPointType&gt;(T x, T grad_out)
+{
+    return grad_out * cos(x);
+}
+
+T nn_cos_backward&lt;T : __BuiltinFloatingPointType&gt;(T x, T grad_out)
+{
+    return grad_out * (-sin(x));
+}
+
+T nn_tanh_backward&lt;T : __BuiltinFloatingPointType&gt;(T x, T grad_out)
+{
+    T t = tanh(x);
+    return grad_out * (T(1.0) - t * t);
+}
+
+T nn_relu_backward&lt;T : __BuiltinFloatingPointType&gt;(T x, T grad_out)
+{
+    return x &gt; T(0.0) ? grad_out : T(0.0);
+}
+
+T nn_elu_backward&lt;T : __BuiltinFloatingPointType&gt;(T x, T grad_out, T alpha)
+{
+    return x &gt; T(0.0) ? grad_out : grad_out * alpha * exp(x);
+}
+
+T nn_sigmoid_backward&lt;T : __BuiltinFloatingPointType&gt;(T x, T grad_out)
+{
+    T s = nn_sigmoid(x);
+    return grad_out * s * (T(1.0) - s);
+}
+
+T nn_silu_backward&lt;T : __BuiltinFloatingPointType&gt;(T x, T grad_out)
+{
+    T s = nn_sigmoid(x);
+    // d/dx [x * sig(x)] = sig(x) * (1 + x * (1 - sig(x)))
+    return grad_out * (s + x * s * (T(1.0) - s));
+}
+
+T nn_gelu_backward&lt;T : __BuiltinFloatingPointType&gt;(T x, T grad_out)
+{
+    float xf = float(x);
+    float x2 = xf * xf;
+    float x3 = x2 * xf;
+    const float k = 0.79788456f; // sqrt(2/pi)
+    const float c = 0.044715f;
+    
+    float inner = k * (xf + c * x3);
+    float tanh_inner = tanh(inner);
+    float sech2 = 1.0f - tanh_inner * tanh_inner;
+    float d_inner = k * (1.0f + 3.0f * c * x2);
+    
+    float grad = 0.5f * (1.0f + tanh_inner) + 0.5f * xf * sech2 * d_inner;
+    return grad_out * T(grad);
+}
+
+// ============================================================================
+// 3. COMPUTE ENTRY POINTS (Универсальные ядра для диспетчера)
+// ============================================================================
+
+struct PushConstants
+{
+    uint count;     // Количество элементов в текущем шарде GPU
+    uint opType;    // Код операции (0=Sin, 1=Cos, 2=Tanh, 3=ReLU, 4=ELU, 5=Sigmoid, 6=SiLU, 7=GELU)
+    float alpha;    // Дополнительный параметр (например, alpha для ELU)
+};
+
+[vk::push_constant]
+PushConstants pc;
+
+// Обобщенный Compute-шейдер для Forward прохода
+[shader("compute")]
+[numthreads(256, 1, 1)]
+void activation_forward&lt;T : __BuiltinFloatingPointType&gt;(
+    uint3 tid : SV_DispatchThreadID,
+    StructuredBuffer&lt;T&gt; inputBuf,
+    RWStructuredBuffer&lt;T&gt; outputBuf)
+{
+    uint idx = tid.x;
+    if (idx &gt;= pc.count) return;
+
+    T x = inputBuf[idx];
+    T res = T(0.0);
+
+    switch (pc.opType)
+    {
+        case 0: res = nn_sin(x); break;
+        case 1: res = nn_cos(x); break;
+        case 2: res = nn_tanh(x); break;
+        case 3: res = nn_relu(x); break;
+        case 4: res = nn_elu(x, T(pc.alpha)); break;
+        case 5: res = nn_sigmoid(x); break;
+        case 6: res = nn_silu(x); break;
+        case 7: res = nn_gelu(x); break;
+    }
+
+    outputBuf[idx] = res;
+}
+
+// Обобщенный Compute-шейдер для Backward прохода (считает по X)
+[shader("compute")]
+[numthreads(256, 1, 1)]
+void activation_backward&lt;T : __BuiltinFloatingPointType&gt;(
+    uint3 tid : SV_DispatchThreadID,
+    StructuredBuffer&lt;T&gt; xBuf,
+    StructuredBuffer&lt;T&gt; gradOutBuf,
+    RWStructuredBuffer&lt;T&gt; gradInBuf)
+{
+    uint idx = tid.x;
+    if (idx &gt;= pc.count) return;
+
+    T x = xBuf[idx];
+    T gOut = gradOutBuf[idx];
+    T gIn = T(0.0);
+
+    switch (pc.opType)
+    {
+        case 0: gIn = nn_sin_backward(x, gOut); break;
+        case 1: gIn = nn_cos_backward(x, gOut); break;
+        case 2: gIn = nn_tanh_backward(x, gOut); break;
+        case 3: gIn = nn_relu_backward(x, gOut); break;
+        case 4: gIn = nn_elu_backward(x, gOut, T(pc.alpha)); break;
+        case 5: gIn = nn_sigmoid_backward(x, gOut); break;
+        case 6: gIn = nn_silu_backward(x, gOut); break;
+        case 7: gIn = nn_gelu_backward(x, gOut); break;
+    }
+
+    gradInBuf[idx] = gIn;
+}
+</CopyToOutputDirectory>
+    </None>
+    <None Update="vulkan_kernels\base_activations_functions_f16.spv">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="vulkan_kernels\base_activations_functions_f32.spv">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="vulkan_kernels\rmsnorm_tp.comp">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="vulkan_kernels\rmsnorm_tp.spv">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="vulkan_kernels\softmax_tp.comp">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="vulkan_kernels\softmax_tp.spv">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

@@ -3,6 +3,10 @@
     <Platform Name="Any CPU" />
     <Platform Name="x64" />
   </Configurations>
+  <Folder Name="/vulkan/">
+    <Project Path="cstorchvulkan/cstorchvulkan.csproj" Id="37222901-5c2a-44a6-845f-7da9ef28552c" />
+    <Project Path="VulkanTest/VulkanTest.csproj" Id="d9f37bc4-8c3b-44ec-af75-e667c1cc9d62" />
+  </Folder>
   <Project Path="ActivationTest/ActivationTest.csproj" Id="f028f1b3-988e-476a-900f-2ff06f8991d1">
     <Platform Solution="*|x64" Project="x64" />
   </Project>

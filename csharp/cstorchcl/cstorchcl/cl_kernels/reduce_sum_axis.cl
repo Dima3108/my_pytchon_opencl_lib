@@ -7,7 +7,7 @@ __kernel void reduce_sum_axis(
     const int axis_size,
     const int inner_size
 ) {
-    int lx = get_local_id(0);
+   int lx = get_local_id(0);
     int ly = get_local_id(1);
     int wg_x = get_local_size(0); // 32 (если inner_size >= 32) или 1
     int wg_y = get_local_size(1); // 8  (если inner_size >= 32) или 256
@@ -21,23 +21,22 @@ __kernel void reduce_sum_axis(
     float sum = 0.0f;
     if (outer_idx < outer_size && inner_idx < inner_size) {
         int base_offset = outer_idx * (axis_size * inner_size) + inner_idx;
+        #pragma unroll 4
         for (int a = ly; a < axis_size; a += wg_y) {
             sum += X[base_offset + a * inner_size];
         }
     }
     sdata[tid] = sum;
+
+    // Единственный барьер во всём ядре!
     barrier(CLK_LOCAL_MEM_FENCE);
 
-    // Древовидная редукция по оси Y
-    for (int stride = wg_y >> 1; stride > 0; stride >>= 1) {
-        if (ly < stride) {
-            sdata[tid] += sdata[(ly + stride) * wg_x + lx];
-        }
-        barrier(CLK_LOCAL_MEM_FENCE);
-    }
-
     if (ly == 0 && outer_idx < outer_size && inner_idx < inner_size) {
-        Y[outer_idx * inner_size + inner_idx] = sdata[lx];
+        float total = 0.0f;
+        for (int y = 0; y < wg_y; y++) {
+            total += sdata[y * wg_x + lx];
+        }
+        Y[outer_idx * inner_size + inner_idx] = total;
     }
 }
 
