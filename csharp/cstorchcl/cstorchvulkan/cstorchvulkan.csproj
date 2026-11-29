@@ -9,10 +9,11 @@
 
   <ItemGroup>
     <PackageReference Include="Silk.NET.Shaderc" Version="2.23.0" />
+    <PackageReference Include="Silk.NET.Shaderc.Native" Version="2.23.0" />
     <PackageReference Include="Silk.NET.Vulkan" Version="2.23.0" />
   </ItemGroup>
   <ItemGroup>
-    <None Update="vulkan_klernels\**\*.spv">
+    <None Update="vulkan_kernels\**\*.spv">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

@@ -1,0 +1,345 @@
+﻿using System;
+using cstorchvk.compiler;
+using cstorchvk.core;
+
+namespace cstorchvk.autograd
+{
+    // ========================================================================
+    // 1. LinearOp
+    // ========================================================================
+    public class LinearOp : Op
+    {
+        private readonly string _layerId;
+
+        public LinearOp(Tensor x, Tensor w, Tensor bias, Tensor output, NnVkGlob engine, string layerId)
+        {
+            Inputs = new[] { x, w, bias };
+            Output = output;
+            Engine = engine ?? throw new ArgumentNullException(nameof(engine));
+            _layerId = layerId;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            if (gradOutput == null) throw new ArgumentNullException(nameof(gradOutput));
+
+            var (gradX, gradW, gradBias) = Engine.LinearBackward(
+                gradOutput,
+                Inputs[0], // x
+                Inputs[1], // w
+                Inputs[2], // bias
+                _layerId);
+
+            return new Tensor[] { gradX!, gradW!, gradBias! };
+        }
+    }
+
+    // ========================================================================
+    // 2. RMSNormOp
+    // ========================================================================
+    public class RMSNormOp : Op
+    {
+        private readonly VirtualBuffer _invRmsCache;
+        private readonly string _layerId;
+
+        public RMSNormOp(Tensor x, Tensor gamma, Tensor output, VirtualBuffer invRmsCache, NnVkGlob engine, string layerId)
+        {
+            Inputs = new[] { x, gamma };
+            Output = output;
+            _invRmsCache = invRmsCache ?? throw new ArgumentNullException(nameof(invRmsCache));
+            Engine = engine ?? throw new ArgumentNullException(nameof(engine));
+            _layerId = layerId;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            if (gradOutput == null) throw new ArgumentNullException(nameof(gradOutput));
+
+            var (gradX, gradGamma) = Engine.RmsNormBackward(
+                gradOutput,
+                Inputs[0], // x
+                Inputs[1], // gamma
+                _invRmsCache,
+                _layerId);
+
+            return new Tensor[] { gradX, gradGamma };
+        }
+    }
+
+    // ========================================================================
+    // 3. SoftmaxOp
+    // ========================================================================
+    public class SoftmaxOp : Op
+    {
+        private readonly string _layerId;
+
+        public SoftmaxOp(Tensor x, Tensor y, NnVkGlob engine, string layerId = "softmax")
+        {
+            Inputs = new[] { x };
+            Output = y;
+            Engine = engine ?? throw new ArgumentNullException(nameof(engine));
+            _layerId = layerId;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            if (gradOutput == null) throw new ArgumentNullException(nameof(gradOutput));
+
+            // Передаем Output (вероятности Y прямого прохода) для экономии памяти
+            Tensor gradInput = Engine.SoftmaxBackward(gradOutput, Output, _layerId);
+            return new Tensor[] { gradInput };
+        }
+    }
+}
+
+
+namespace cstorchvk.autograd
+{
+    public class ActivationOp : Op
+    {
+        private readonly ActivationOpType _opType;
+        private readonly float _alpha;
+        private readonly string _opId;
+
+        public ActivationOp(
+            Tensor x,
+            Tensor y,
+            ActivationOpType opType,
+            float alpha,
+            NnVkGlob engine,
+            string opId = "act")
+        {
+            Inputs = new[] { x };
+            Output = y;
+            _opType = opType;
+            _alpha = alpha;
+            Engine = engine ?? throw new ArgumentNullException(nameof(engine));
+            _opId = opId;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            if (gradOutput == null) throw new ArgumentNullException(nameof(gradOutput));
+
+            // В нашей библиотеке производные считаются по исходному входу x (Inputs)
+            Tensor gradInput = Engine.RunActivationBackward(
+                Inputs[0],
+                gradOutput,
+                _opType,
+                _alpha,
+                _opId);
+
+            return new Tensor[] { gradInput };
+        }
+    }
+    public class MseLossOp : Op
+    {
+        private readonly string _layerId;
+
+        public MseLossOp(Tensor pred, Tensor target, Tensor loss, NnVkGlob engine, string layerId = "mse")
+        {
+            Inputs = new[] { pred, target };
+            Output = loss;
+            Engine = engine ?? throw new ArgumentNullException(nameof(engine));
+            _layerId = layerId;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            // Вычисляем градиент только по pred (Inputs); для target (Inputs) возвращаем null
+            Tensor gradPred = Engine.MseLossBackward(Inputs[0], Inputs[0], _layerId);
+            return new Tensor[] { gradPred, null! };
+        }
+    }
+    public class PermuteOp : Op
+    {
+        private readonly int[] _invDims;
+        private readonly int _outShardAxis;
+        private readonly string _layerId;
+
+        public PermuteOp(Tensor x, Tensor y, int[] dims, int inShardAxis, int outShardAxis, NnVkGlob engine, string layerId)
+        {
+            Inputs = new[] { x };
+            Output = y;
+            Engine = engine;
+            _outShardAxis = outShardAxis;
+            _layerId = layerId;
+
+            // Обратная перестановка для Backward
+            _invDims = new int[dims.Length];
+            for (int i = 0; i < dims.Length; i++)
+            {
+                _invDims[dims[i]] = i;
+            }
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            Tensor gradInput = Engine.Permute(gradOutput, _invDims, _outShardAxis, $"{_layerId}_bwd");
+            return new Tensor[] { gradInput };
+        }
+    }
+
+    public class RopeOp : Op
+    {
+        private readonly uint _posOffset;
+        private readonly float _thetaBase;
+        private readonly string _layerId;
+
+        public RopeOp(Tensor x, Tensor y, uint posOffset, float thetaBase, NnVkGlob engine, string layerId)
+        {
+            Inputs = new[] { x };
+            Output = y;
+            _posOffset = posOffset;
+            _thetaBase = thetaBase;
+            Engine = engine;
+            _layerId = layerId;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            // Обратный проход RoPE — это поворот на угол (-theta)
+            Tensor gradInput = Engine.ApplyRoPE(gradOutput, _posOffset, _thetaBase, isBackward: true, $"{_layerId}_bwd");
+            return new Tensor[] { gradInput };
+        }
+    }
+    public class FlashAttentionOp : Op
+    {
+        private readonly VirtualBuffer _lseBuf;
+        private readonly bool _isCausal;
+        private readonly string _layerId;
+
+        public FlashAttentionOp(
+            Tensor q, Tensor k, Tensor v, Tensor output,
+            VirtualBuffer lseBuf, bool isCausal, NnVkGlob engine, string layerId)
+        {
+            Inputs = new[] { q, k, v };
+            Output = output;
+            _lseBuf = lseBuf;
+            _isCausal = isCausal;
+            Engine = engine;
+            _layerId = layerId;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            var (dQ, dK, dV) = Engine.FlashAttentionBackward(
+                gradOutput, Inputs[0], Inputs[1], Inputs[2], Output, _lseBuf, _isCausal, _layerId);
+            return new[] { dQ, dK, dV };
+        }
+    }
+    public class AddOp : Op
+    {
+        public AddOp(Tensor a, Tensor b, Tensor y, NnVkGlob engine)
+        {
+            Inputs = new[] { a, b };
+            Output = y;
+            Engine = engine;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            // Производная суммы (a + b) по обоим аргументам равна 1 * gradOutput
+            return new[] { gradOutput, gradOutput };
+        }
+    }
+
+    public class MulOp : Op
+    {
+        private readonly string _opId;
+
+        public MulOp(Tensor a, Tensor b, Tensor y, NnVkGlob engine, string opId)
+        {
+            Inputs = new[] { a, b };
+            Output = y;
+            Engine = engine;
+            _opId = opId;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            var (gradA, gradB) = Engine.MulBackward(Inputs.First(), Inputs.Last(), gradOutput, _opId);
+            return new[] { gradA, gradB };
+        }
+    }
+
+
+}
+namespace cstorchvk.nn
+{
+    public class Embedding : IDisposable
+    {
+        private readonly VirtualDevice _device;
+        private readonly NnVkGlob _nn;
+        private readonly string _layerId;
+
+        public Tensor Weight { get; }
+
+        public Embedding(VirtualDevice device, NnVkGlob nn, int vocabSize, int dModel, string layerId = "emb")
+        {
+            _device = device;
+            _nn = nn;
+            _layerId = layerId;
+
+            Weight = new Tensor(new[] { vocabSize, dModel }, device, $"{layerId}.Weight", requiresGrad: true);
+
+            var rand = new Random(42);
+            float[] hostWeights = new float[Weight.Size];
+            for (int i = 0; i < hostWeights.Length; i++)
+                hostWeights[i] = (float)(rand.NextDouble() * 0.04 - 0.02); // N(0, 0.02) как в GPT/LLaMA
+
+            HostSender.ToDevice(hostWeights, Weight);
+        }
+
+        public Tensor Forward(int[] tokenIds, int[] batchSeqShape)
+            => _nn.EmbeddingForward(tokenIds, batchSeqShape, Weight, _layerId);
+
+        public void Dispose() => Weight.Dispose();
+    }
+}
+
+namespace cstorchvk.autograd
+{
+    public class EmbeddingOp : Op
+    {
+        private readonly VirtualBuffer _tokenBuf;
+        private readonly uint _totalTokens;
+        private readonly string _layerId;
+
+        public EmbeddingOp(VirtualBuffer tokenBuf, Tensor weightTable, Tensor output, uint totalTokens, NnVkGlob engine, string layerId)
+        {
+            _tokenBuf = tokenBuf;
+            Inputs = new[] { weightTable };
+            Output = output;
+            _totalTokens = totalTokens;
+            Engine = engine;
+            _layerId = layerId;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            Tensor gradW = Engine.EmbeddingBackward(_tokenBuf, Inputs.First(), gradOutput, _totalTokens, _layerId);
+            return new[] { gradW };
+        }
+    }
+
+    public class CrossEntropyOp : Op
+    {
+        private readonly Tensor _precomputedGradLogits;
+
+        public CrossEntropyOp(Tensor logits, Tensor precomputedGradLogits, Tensor loss, NnVkGlob engine)
+        {
+            Inputs = new[] { logits };
+            _precomputedGradLogits = precomputedGradLogits;
+            Output = loss;
+            Engine = engine;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            // Градиент dLogits уже посчитан в Stage 2 шейдера cross_entropy_tp
+            return new[] { _precomputedGradLogits };
+        }
+    }
+}
+

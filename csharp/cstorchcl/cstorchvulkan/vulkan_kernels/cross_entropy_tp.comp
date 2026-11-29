@@ -1,0 +1,128 @@
+#version 450
+layout(local_size_x = 256, local_size_y = 1, local_size_z = 1) in;
+
+layout(std430, binding = 0) readonly buffer LogitsBuf { float logits[]; };     // [numRows, shardVocab]
+layout(std430, binding = 1) readonly buffer TargetsBuf { int targets[]; };      // [numRows]
+layout(std430, binding = 2) writeonly buffer LossesBuf { float rowLosses[]; };  // [numRows]
+layout(std430, binding = 3) writeonly buffer GradLogitsBuf { float dLogits[]; };// [numRows, shardVocab]
+// Общий межкартовый буфер: [numRows * deviceCount * 3] -> (localMax, localSum, targetLogit)
+layout(std430, binding = 4) buffer SharedBuf { float shared_comm[]; };
+
+layout(push_constant) uniform PushConsts {
+    uint numRows;       // Batch * SeqLen
+    uint shardVocab;    // Число токенов словаря на ЭТОМ GPU
+    uint vocabOffset;   // Начальный индекс словаря ЭТОГО GPU
+    uint deviceIndex;
+    uint deviceCount;
+    uint validCount;    // Число не-padding токенов (target >= 0) для усреднения градиента
+    uint mode;          // 1 = Stage 1 (статистика), 2 = Stage 2 (Loss + dLogits)
+} pc;
+
+shared float smax[256];
+shared float ssum[256];
+shared float sGlobalMax;
+shared float sGlobalLse;
+
+void main() {
+    uint row = gl_WorkGroupID.x;
+    uint tid = gl_LocalInvocationID.x;
+    if (row >= pc.numRows) return;
+
+    int targetId = targets[row];
+    uint rowOffset = row * pc.shardVocab;
+
+    // Если токен является padding-токеном (targetId < 0), обнуляем loss и градиент
+    if (targetId < 0) {
+        if (pc.mode == 2) {
+            if (tid == 0) rowLosses[row] = 0.0;
+            for (uint i = tid; i < pc.shardVocab; i += 256) {
+                dLogits[rowOffset + i] = 0.0;
+            }
+        }
+        return;
+    }
+
+    // ========================================================================
+    // STAGE 1: Локальный max, sum(exp) и поиск targetLogit на своём шарде словаря
+    // ========================================================================
+    if (pc.mode == 1) {
+        float localMax = -3.402823466e+38;
+        for (uint i = tid; i < pc.shardVocab; i += 256) {
+            localMax = max(localMax, logits[rowOffset + i]);
+        }
+        smax[tid] = localMax;
+        barrier();
+
+        for (uint s = 128; s > 0; s >>= 1) {
+            if (tid < s) smax[tid] = max(smax[tid], smax[tid + s]);
+            barrier();
+        }
+        float shardMax = smax[0];
+
+        float localSum = 0.0;
+        for (uint i = tid; i < pc.shardVocab; i += 256) {
+            localSum += exp(logits[rowOffset + i] - shardMax);
+        }
+        ssum[tid] = localSum;
+        barrier();
+
+        for (uint s = 128; s > 0; s >>= 1) {
+            if (tid < s) ssum[tid] += ssum[tid + s];
+            barrier();
+        }
+
+        if (tid == 0) {
+            float targetVal = -3.402823466e+38;
+            uint uTarget = uint(targetId);
+            if (uTarget >= pc.vocabOffset && uTarget < pc.vocabOffset + pc.shardVocab) {
+                targetVal = logits[rowOffset + (uTarget - pc.vocabOffset)];
+            }
+
+            uint baseIdx = (row * pc.deviceCount + pc.deviceIndex) * 3;
+            shared_comm[baseIdx]     = shardMax;
+            shared_comm[baseIdx + 1] = ssum[0];
+            shared_comm[baseIdx + 2] = targetVal;
+        }
+    }
+    // ========================================================================
+    // STAGE 2: Глобальный LogSumExp, расчёт Loss и готовых градиентов dLogits
+    // ========================================================================
+    else if (pc.mode == 2) {
+        if (tid == 0) {
+            uint rowBase = row * pc.deviceCount * 3;
+
+            float gMax = -3.402823466e+38;
+            float gTargetLogit = -3.402823466e+38;
+
+            for (uint d = 0; d < pc.deviceCount; d++) {
+                gMax = max(gMax, shared_comm[rowBase + d * 3]);
+                gTargetLogit = max(gTargetLogit, shared_comm[rowBase + d * 3 + 2]);
+            }
+
+            float gSum = 0.0;
+            for (uint d = 0; d < pc.deviceCount; d++) {
+                float dMax = shared_comm[rowBase + d * 3];
+                float dSum = shared_comm[rowBase + d * 3 + 1];
+                gSum += dSum * exp(dMax - gMax);
+            }
+
+            float lse = gMax + log(max(gSum, 1e-20));
+            sGlobalMax = gMax;
+            sGlobalLse = lse;
+
+            // Записываем ошибку по текущей строке (токену)
+            rowLosses[row] = lse - gTargetLogit;
+        }
+        barrier();
+
+        float lse = sGlobalLse;
+        float invValid = (pc.validCount > 0) ? (1.0 / float(pc.validCount)) : 0.0;
+        uint uTarget = uint(targetId);
+
+        for (uint i = tid; i < pc.shardVocab; i += 256) {
+            float prob = exp(logits[rowOffset + i] - lse);
+            float isTarget = ((pc.vocabOffset + i) == uTarget) ? 1.0 : 0.0;
+            dLogits[rowOffset + i] = (prob - isTarget) * invValid;
+        }
+    }
+}

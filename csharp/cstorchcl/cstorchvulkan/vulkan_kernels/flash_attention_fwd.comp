@@ -1,0 +1,144 @@
+#version 450
+#extension GL_EXT_shader_explicit_arithmetic_types_float16 : enable
+
+// 16x16 = 256 потоков на блок: ty (0..15) = строка Q, tx (0..15) = столбец K / HeadDim
+layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
+
+layout(std430, binding = 0) readonly buffer BufQ { float Q[]; };
+layout(std430, binding = 1) readonly buffer BufK { float K[]; };
+layout(std430, binding = 2) readonly buffer BufV { float V[]; };
+layout(std430, binding = 3) writeonly buffer BufO { float O[]; };
+layout(std430, binding = 4) writeonly buffer BufL { float L[]; }; // LogSumExp [B * H * S]
+
+layout(push_constant) uniform PushConsts {
+    uint batchHeads;    // Batch * ShardHeads
+    uint seqLen;
+    uint headDim;       // Поддерживается до 128 (кратно 16)
+    float scale;        // 1.0 / sqrt(headDim)
+    uint isCausal;      // 1 = Decoder (GPT/Llama), 0 = Encoder (BERT)
+} pc;
+
+// Размеры тайлов: [16][128] и [16][16]
+#define TILE_DIM 16
+#define MAX_HEAD_DIM 128
+#define REG_CHUNKS 8
+
+shared float sQ[TILE_DIM][MAX_HEAD_DIM];
+shared float sK[TILE_DIM][MAX_HEAD_DIM];
+shared float sV[TILE_DIM][MAX_HEAD_DIM];
+shared float sS[TILE_DIM][TILE_DIM];
+
+
+void main() {
+    uint tx = gl_LocalInvocationID.x; // 0..15
+    uint ty = gl_LocalInvocationID.y; // 0..15
+    uint qBlockIdx = gl_WorkGroupID.x;
+    uint bh = gl_WorkGroupID.y;
+
+    if (bh >= pc.batchHeads) return;
+
+    uint qRow = qBlockIdx * 16 + ty;
+    uint baseOffset = bh * pc.seqLen * pc.headDim;
+
+    // 1. Загружаем свой тайл Q [16, headDim] в shared память один раз
+    for (uint d = tx; d < pc.headDim; d += 16) {
+        if (qRow < pc.seqLen) {
+            sQ[ty][d] = Q[baseOffset + qRow * pc.headDim + d];
+        } else {
+            sQ[ty][d] = 0.0;
+        }
+    }
+
+    // Регистры Online Softmax для текущей строки qRow (распределены по tx для headDim)
+    float m_i = -3.402823466e+38; // Бегущий максимум
+    float l_i = 0.0;               // Бегущая сумма экспонент
+    float accO[REG_CHUNKS];                 // До 8 элементов на поток (8 * 16 = 128 max headDim)
+    for (uint i = 0; i < 8; i++) accO[i] = 0.0;
+
+    barrier();
+
+    // Ограничиваем число блоков K/V при каузальной маске
+    uint maxKvSeq = (pc.isCausal == 1) ? min(pc.seqLen, (qBlockIdx + 1) * 16) : pc.seqLen;
+    uint numKvBlocks = (maxKvSeq + 15) / 16;
+
+    for (uint kvBlock = 0; kvBlock < numKvBlocks; kvBlock++) {
+        uint kvRow = kvBlock * 16 + ty;
+
+        // 2. Загружаем тайлы K [16, headDim] и V [16, headDim]
+        for (uint d = tx; d < pc.headDim; d += 16) {
+            if (kvRow < pc.seqLen) {
+                uint kvAddr = baseOffset + kvRow * pc.headDim + d;
+                sK[ty][d] = K[kvAddr];
+                sV[ty][d] = V[kvAddr];
+            } else {
+                sK[ty][d] = 0.0;
+                sV[ty][d] = 0.0;
+            }
+        }
+        barrier();
+
+        // 3. Считаем S[ty][tx] = dot(Q[ty], K[tx]) * scale
+        uint kGlobalCol = kvBlock * 16 + tx;
+        float score = -3.402823466e+38;
+
+        if (qRow < pc.seqLen && kGlobalCol < pc.seqLen) {
+            if (pc.isCausal == 0 || kGlobalCol <= qRow) {
+                float dot = 0.0;
+                for (uint d = 0; d < pc.headDim; d++) {
+                    dot += sQ[ty][d] * sK[tx][d];
+                }
+                score = dot * pc.scale;
+            }
+        }
+        sS[ty][tx] = score;
+        barrier();
+
+        // 4. Online Softmax обновление для строки ty
+        float m_ij = -3.402823466e+38;
+        for (uint j = 0; j < 16; j++) {
+            m_ij = max(m_ij, sS[ty][j]);
+        }
+
+        float m_new = max(m_i, m_ij);
+        float alpha = (m_i == -3.402823466e+38) ? 0.0 : exp(m_i - m_new);
+
+        float l_ij = 0.0;
+        for (uint j = 0; j < 16; j++) {
+            float p = (sS[ty][j] == -3.402823466e+38) ? 0.0 : exp(sS[ty][j] - m_new);
+            sS[ty][j] = p; // Перезаписываем sS вероятностями P_ij
+            l_ij += p;
+        }
+
+        float l_new = l_i * alpha + l_ij;
+        barrier();
+
+        // 5. Обновляем аккумулятор выхода O_i = O_i * alpha + P_ij * V_j
+        uint chunks = pc.headDim / 16;
+        for (uint c = 0; c < chunks; c++) {
+            uint d = c * 16 + tx;
+            float pv = 0.0;
+            for (uint j = 0; j < 16; j++) {
+                pv += sS[ty][j] * sV[j][d];
+            }
+            accO[c] = accO[c] * alpha + pv;
+        }
+
+        m_i = m_new;
+        l_i = l_new;
+        barrier();
+    }
+
+    // 6. Финальная нормализация на l_i и запись O и L
+    if (qRow < pc.seqLen) {
+        float invL = (l_i > 0.0) ? (1.0 / l_i) : 0.0;
+        uint chunks = pc.headDim / 16;
+        for (uint c = 0; c < chunks; c++) {
+            uint d = c * 16 + tx;
+            O[baseOffset + qRow * pc.headDim + d] = accO[c] * invL;
+        }
+
+        if (tx == 0) {
+            L[bh * pc.seqLen + qRow] = m_i + log(max(l_i, 1e-20));
+        }
+    }
+}

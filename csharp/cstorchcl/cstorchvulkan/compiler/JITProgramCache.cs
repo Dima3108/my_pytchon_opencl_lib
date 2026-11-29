@@ -145,8 +145,12 @@ namespace cstorchvk.compiler
         private static byte[] CompileWithShaderc(string source, ShaderLanguage lang, string entryPoint)
         {
             using var shaderc = Shaderc.GetApi();
+           
+
             Compiler* compiler = shaderc.CompilerInitialize();
             CompileOptions* options = shaderc.CompileOptionsInitialize();
+ // В Silk.NET.Shaderc версия окружения передается через EnvVersion.Vulkan12:
+            shaderc.CompileOptionsSetTargetEnv(options, TargetEnv.Vulkan, (uint)EnvVersion.Vulkan12);
 
             try
             {

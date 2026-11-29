@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using Silk.NET.Vulkan;
 using cstorchvk.core;
 using cstorchvk.compiler;
+using VulkanTest;
 
 namespace cstorchvk
 {
@@ -12,6 +13,8 @@ namespace cstorchvk
     {
         static unsafe void Main(string[] args)
         {
+            Program2.Main2(args);
+            return;
             Console.WriteLine("=== ЗАПУСК ТЕСТОВОГО ПРОГОНА CSTORCHVK ===");
 
             using var vk = Vk.GetApi();

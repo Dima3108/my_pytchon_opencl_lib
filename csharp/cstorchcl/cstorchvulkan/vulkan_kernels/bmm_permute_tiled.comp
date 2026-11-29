@@ -1,0 +1,79 @@
+#version 450
+#extension GL_EXT_shader_explicit_arithmetic_types_float16 : enable
+
+// Рабочая группа 16x16 = 256 потоков
+layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
+
+layout(std430, binding = 0) readonly buffer MatA { float A[]; };
+layout(std430, binding = 1) readonly buffer MatB { float B[]; };
+layout(std430, binding = 2) writeonly buffer MatC { float C[]; };
+layout(std430, binding = 3) readonly buffer BiasBuf { float Bias[]; };
+
+layout(push_constant) uniform PushConsts {
+    uint M;
+    uint K;
+    uint N;
+    uint batchStrideA;
+    uint batchStrideB;
+    uint batchStrideC;
+    uint transA;    // 0 или 1
+    uint transB;    // 0 или 1
+    uint hasBias;   // 0 или 1 (если 1, прибавляет Bias[col])
+} pc;
+
+shared float tileA[16][16];
+shared float tileB[16][16];
+
+void main() {
+    uint tx = gl_LocalInvocationID.x; // 0..15 (столбец в тайле)
+    uint ty = gl_LocalInvocationID.y; // 0..15 (строка в тайле)
+
+    uint row = gl_WorkGroupID.y * 16 + ty; // Глобальная строка в C [0..M-1]
+    uint col = gl_WorkGroupID.x * 16 + tx; // Глобальный столбец в C [0..N-1]
+    uint batch = gl_WorkGroupID.z;
+
+    uint offsetA = batch * pc.batchStrideA;
+    uint offsetB = batch * pc.batchStrideB;
+    uint offsetC = batch * pc.batchStrideC;
+
+    float acc = 0.0;
+    uint numTiles = (pc.K + 15) / 16;
+
+    for (uint t = 0; t < numTiles; t++) {
+        uint kIdxA = t * 16 + tx;
+        uint kIdxB = t * 16 + ty;
+
+        // 1. Загружаем элемент матрицы A [row, kIdxA] с учетом transA
+        if (row < pc.M && kIdxA < pc.K) {
+            uint idxA = (pc.transA == 0) ? (row * pc.K + kIdxA) : (kIdxA * pc.M + row);
+            tileA[ty][tx] = A[offsetA + idxA];
+        } else {
+            tileA[ty][tx] = 0.0;
+        }
+
+        // 2. Загружаем элемент матрицы B [kIdxB, col] с учетом transB
+        if (kIdxB < pc.K && col < pc.N) {
+            uint idxB = (pc.transB == 0) ? (kIdxB * pc.N + col) : (col * pc.K + kIdxB);
+            tileB[ty][tx] = B[offsetB + idxB];
+        } else {
+            tileB[ty][tx] = 0.0;
+        }
+
+        barrier();
+
+        // 3. Перемножаем 16x16 тайлы в быстрой shared-памяти
+        for (uint k = 0; k < 16; k++) {
+            acc += tileA[ty][k] * tileB[k][tx];
+        }
+
+        barrier();
+    }
+
+    // 4. Записываем результат C [row, col] (+ опциональный Bias)
+    if (row < pc.M && col < pc.N) {
+        if (pc.hasBias == 1) {
+            acc += Bias[col];
+        }
+        C[offsetC + row * pc.N + col] = acc;
+    }
+}
