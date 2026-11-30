@@ -141,8 +141,8 @@ foreach(var key in redKernels.Keys)
                     _device,
                     bmmPermutePath,
                     new[] { $"main" },
-                    bindingCount: 2,
-                    pushConstantSize: 8); // 2 * sizeof(uint)
+                    bindingCount: 4,
+                    pushConstantSize: 36); // 2 * sizeof(uint)
 
                 _kernels["bmm_permute_tiled"] = bmmKernels["main"];
             }
@@ -152,11 +152,11 @@ foreach(var key in redKernels.Keys)
                 var adamKernels = JITProgramCache.LoadFromCompiledFile(
                     _device,
                     adamwPath,
-                    new[] { "main" },
+                    new[] { "adamw_step" },
                     bindingCount: 4,
                     pushConstantSize: 32); // 8 полей по 4 байта
 
-                _kernels["adamw_step"] = adamKernels["main"];
+                _kernels["adamw_step"] = adamKernels["adamw_step"];
             }
             string layoutOpsPath = Path.Combine(spvDir, $"tensor_layout_ops_{suffix}.spv");
             if (File.Exists(layoutOpsPath))
@@ -238,6 +238,35 @@ foreach(var key in redKernels.Keys)
                     pushConstantSize: 28);
 
                 _kernels["cross_entropy_tp"] = ceKernels["main"];
+            }
+            // 7. RWKV Token Shift (Slang: 2 точки входа, max 5 bindings, PushConstants = 16 байт)
+            string tokenShiftPath = Path.Combine(spvDir, $"rwkv_token_shift_{suffix}.spv");
+            if (File.Exists(tokenShiftPath))
+            {
+                var tsKernels = JITProgramCache.LoadFromCompiledFile(
+                    _device,
+                    tokenShiftPath,
+                    new[] { "token_shift_forward", "token_shift_backward" },
+                    bindingCount: 5,
+                    pushConstantSize: 16); // 4 * sizeof(uint)
+
+                _kernels["token_shift_forward"] = tsKernels["token_shift_forward"];
+                _kernels["token_shift_backward"] = tsKernels["token_shift_backward"];
+            }
+
+            // 8. RWKV-5 WKV Recurrent Kernel (Slang: 2 точки входа, max 11 bindings, PushConstants = 20 байт)
+            string wkv5Path = Path.Combine(spvDir, $"rwkv5_wkv_{suffix}.spv");
+            if (File.Exists(wkv5Path))
+            {
+                var wkvKernels = JITProgramCache.LoadFromCompiledFile(
+                    _device,
+                    wkv5Path,
+                    new[] { "wkv5_forward", "wkv5_backward" },
+                    bindingCount: 11,
+                    pushConstantSize: 20); // 5 * sizeof(uint)
+
+                _kernels["wkv5_forward"] = wkvKernels["wkv5_forward"];
+                _kernels["wkv5_backward"] = wkvKernels["wkv5_backward"];
             }
 
         }
@@ -1294,6 +1323,9 @@ for (int p = 0; p < pairCount; p++)
         /// </summary>
         public unsafe Tensor Permute(Tensor x, int[] dims, int shardedAxis = -1, string layerId = "permute")
         {
+#if false
+            Console.WriteLine($"{x.Shape.Length},{dims.Length}");
+#endif
             int rank = x.Shape.Length;
             if (dims.Length != rank || rank > 4)
                 throw new ArgumentException("Permute поддерживает тензоры размерности от 2 до 4.");
@@ -1434,14 +1466,19 @@ for (int p = 0; p < pairCount; p++)
         }
         #region FlashAttention
         [StructLayout(LayoutKind.Sequential)]
+      
         private struct FlashAttnFwdPushConstants
         {
             public uint BatchHeads;
-            public uint SeqLen;
+            public uint QSeqLen;
+            public uint KvSeqLen;
+            public uint KvStrideSeq;
             public uint HeadDim;
             public float Scale;
             public uint IsCausal;
+            public uint PosOffset;
         }
+
 
         [StructLayout(LayoutKind.Sequential)]
         private struct FlashAttnBwdPushConstants
@@ -1454,56 +1491,75 @@ for (int p = 0; p < pairCount; p++)
             public uint Mode;
         }
 
-        public unsafe Tensor FlashAttention(Tensor q, Tensor k, Tensor v, bool isCausal = true, string layerId = "flash_attn")
+        public unsafe Tensor FlashAttention(
+    Tensor q,
+    Tensor k,
+    Tensor v,
+    bool isCausal = true,
+    VirtualBuffer? kvCacheK = null,
+    VirtualBuffer? kvCacheV = null,
+    uint posOffset = 0,
+    uint maxCacheSeqLen = 0,
+    string layerId = "flash_attn")
         {
-            uint batch = (uint)q.Shape[0];
-            uint totalHeads = (uint)q.Shape[1];
-            uint seqLen = (uint)q.Shape[2];
-            uint headDim = (uint)q.Shape[3];
+            uint batch = (uint)q.Shape.First();
+            uint totalHeads = (uint)q.Shape.Skip(1).First();
+            uint qSeqLen = (uint)q.Shape.Skip(2).First();
+            uint headDim = (uint)q.Shape.Last();
             float scale = 1.0f / MathF.Sqrt(headDim);
 
-            bool reqGrad = q.RequiresGrad || k.RequiresGrad || v.RequiresGrad;
+            bool useCache = kvCacheK != null && kvCacheV != null;
+            uint kvSeqLen = useCache ? (posOffset + qSeqLen) : qSeqLen;
+            uint kvStrideSeq = useCache ? maxCacheSeqLen : qSeqLen;
+
+            VirtualBuffer activeK = useCache ? kvCacheK! : k.DataBuffer;
+            VirtualBuffer activeV = useCache ? kvCacheV! : v.DataBuffer;
+
+            bool reqGrad = !useCache && (q.RequiresGrad || k.RequiresGrad || v.RequiresGrad);
             var output = new Tensor(q.Shape, _device, $"{layerId}_out", requiresGrad: reqGrad);
 
-            // Сохраняем распределение шардов по головам (как у Q, K, V)
+            // Сохраняем распределение шардов по головам
             Array.Copy(q.DataBuffer.ShardElementCounts, output.DataBuffer.ShardElementCounts, _device.DeviceCount);
             Array.Copy(q.DataBuffer.ShardSizesBytes, output.DataBuffer.ShardSizesBytes, _device.DeviceCount);
 
-            // Буфер LogSumExp формы [Batch, TotalHeads, SeqLen] (шардирован по головам)
+            // Буфер LogSumExp формы [Batch, TotalHeads, QSeqLen]
             var logSumExpBuf = _device.CreateUniverseBuffer(
                 $"{layerId}_lse",
-                (long)batch * totalHeads * seqLen,
+                (long)batch * totalHeads * qSeqLen,
                 sizeof(float),
                 MemoryAccess.DeviceOnly);
 
             for (int i = 0; i < _device.DeviceCount; i++)
             {
-                long shardHeads = q.DataBuffer.ShardElementCounts[i] / ((long)batch * seqLen * headDim);
-                logSumExpBuf.ShardElementCounts[i] = batch * shardHeads * seqLen;
+                long shardHeads = q.DataBuffer.ShardElementCounts[i] / ((long)batch * qSeqLen * headDim);
+                logSumExpBuf.ShardElementCounts[i] = batch * shardHeads * qSeqLen;
                 logSumExpBuf.ShardSizesBytes[i] = logSumExpBuf.ShardElementCounts[i] * sizeof(float);
             }
 
             const uint TS = 16;
-            uint gridX = (seqLen + TS - 1) / TS;
+            uint gridX = (qSeqLen + TS - 1) / TS;
 
             _device.Dispatch(
                 _kernels["flash_attention_fwd"],
-                buffers: new[] { q.DataBuffer, k.DataBuffer, v.DataBuffer, output.DataBuffer, logSumExpBuf },
+                buffers: new[] { q.DataBuffer, activeK, activeV, output.DataBuffer, logSumExpBuf },
                 getWorkGroups: devIdx =>
                 {
-                    uint shardBatchHeads = (uint)(q.DataBuffer.ShardElementCounts[devIdx] / (seqLen * headDim));
+                    uint shardBatchHeads = (uint)(q.DataBuffer.ShardElementCounts[devIdx] / (qSeqLen * headDim));
                     return (gridX, shardBatchHeads, 1);
                 },
                 getPushConstants: (devIdx, ptr) =>
                 {
-                    uint shardBatchHeads = (uint)(q.DataBuffer.ShardElementCounts[devIdx] / (seqLen * headDim));
+                    uint shardBatchHeads = (uint)(q.DataBuffer.ShardElementCounts[devIdx] / (qSeqLen * headDim));
                     *(FlashAttnFwdPushConstants*)ptr = new FlashAttnFwdPushConstants
                     {
                         BatchHeads = shardBatchHeads,
-                        SeqLen = seqLen,
+                        QSeqLen = qSeqLen,
+                        KvSeqLen = kvSeqLen,
+                        KvStrideSeq = kvStrideSeq,
                         HeadDim = headDim,
                         Scale = scale,
-                        IsCausal = isCausal ? 1u : 0u
+                        IsCausal = isCausal ? 1u : 0u,
+                        PosOffset = posOffset
                     };
                 },
                 pushConstantSize: (uint)sizeof(FlashAttnFwdPushConstants)
@@ -1516,6 +1572,7 @@ for (int p = 0; p < pairCount; p++)
 
             return output;
         }
+
 
         public unsafe (Tensor dQ, Tensor dK, Tensor dV) FlashAttentionBackward(
             Tensor gradOutput,
@@ -1875,6 +1932,254 @@ for (int p = 0; p < pairCount; p++)
 
             return lossTensor;
         }
+        #region rmkv
+        [StructLayout(LayoutKind.Sequential)]
+        private struct TokenShiftPushConstants
+        {
+            public uint Batch;
+            public uint SeqLen;
+            public uint ShardDim;
+            public uint HasPrevState;
+        }
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Wkv5PushConstants
+        {
+            public uint Batch;
+            public uint SeqLen;
+            public uint ShardHeads;
+            public uint HeadDim;
+            public uint UseState;
+        }
+
+        // ============================================================================
+        // RWKV TOKEN SHIFT (FORWARD & BACKWARD)
+        // ============================================================================
+
+        public unsafe Tensor TokenShift(Tensor x, Tensor mu, VirtualBuffer? prevStateX = null, string layerId = "ts")
+        {
+            uint batch = (uint)x.Shape.First();
+            uint seqLen = (uint)x.Shape.Skip(1).First();
+            uint dModel = (uint)x.Shape.Last();
+
+            bool reqGrad = x.RequiresGrad || mu.RequiresGrad;
+            var y = new Tensor(x.Shape, _device, $"{layerId}_out", requiresGrad: reqGrad);
+
+            // Если prevStateX не передан (обучение), передаём x.DataBuffer как фиктивный дескриптор
+            VirtualBuffer stateDescriptor = prevStateX ?? x.DataBuffer;
+            const uint localSize = 256;
+
+            _device.Dispatch(
+                _kernels["token_shift_forward"],
+                buffers: new[] { x.DataBuffer, mu.DataBuffer, stateDescriptor, y.DataBuffer },
+                getWorkGroups: devIdx =>
+                {
+                    uint elems = (uint)x.DataBuffer.ShardElementCounts[devIdx];
+                    return ((elems + localSize - 1) / localSize, 1, 1);
+                },
+                getPushConstants: (devIdx, ptr) =>
+                {
+                    uint shardDim = (uint)(x.DataBuffer.ShardElementCounts[devIdx] / (batch * seqLen));
+                    *(TokenShiftPushConstants*)ptr = new TokenShiftPushConstants
+                    {
+                        Batch = batch,
+                        SeqLen = seqLen,
+                        ShardDim = shardDim,
+                        HasPrevState = prevStateX != null ? 1u : 0u
+                    };
+                },
+                pushConstantSize: (uint)sizeof(TokenShiftPushConstants)
+            );
+
+            if (reqGrad)
+            {
+                y.Creator = new TokenShiftOp(x, mu, y, this, layerId);
+            }
+
+            return y;
+        }
+
+        public unsafe (Tensor gradX, Tensor gradMu) TokenShiftBackward(Tensor gradOut, Tensor x, Tensor mu, string layerId)
+        {
+            uint batch = (uint)x.Shape.First();
+            uint seqLen = (uint)x.Shape.Skip(1).First();
+            uint totalRows = batch * seqLen;
+
+            var gradX = new Tensor(x.Shape, _device, $"{layerId}_grad_x", requiresGrad: false);
+            var gradMu = new Tensor(mu.Shape, _device, $"{layerId}_grad_mu", requiresGrad: false);
+
+            // Временный буфер для накопления вклада каждого токена в gradMu: [Batch * SeqLen, ShardDim]
+            var gradMuPart = _device.CreateFloatBuffer($"{layerId}_grad_mu_part", x.Size, MemoryAccess.DeviceOnly);
+            const uint localSize = 256;
+
+            _device.Dispatch(
+                _kernels["token_shift_backward"],
+                buffers: new[] { x.DataBuffer, mu.DataBuffer, gradOut.DataBuffer, gradX.DataBuffer, gradMuPart },
+                getWorkGroups: devIdx =>
+                {
+                    uint elems = (uint)x.DataBuffer.ShardElementCounts[devIdx];
+                    return ((elems + localSize - 1) / localSize, 1, 1);
+                },
+                getPushConstants: (devIdx, ptr) =>
+                {
+                    uint shardDim = (uint)(x.DataBuffer.ShardElementCounts[devIdx] / totalRows);
+                    *(TokenShiftPushConstants*)ptr = new TokenShiftPushConstants
+                    {
+                        Batch = batch,
+                        SeqLen = seqLen,
+                        ShardDim = shardDim,
+                        HasPrevState = 0
+                    };
+                },
+                pushConstantSize: (uint)sizeof(TokenShiftPushConstants)
+            );
+
+            // Суммируем gradMuPart по всем батчам и шагам времени -> gradMu (локально на каждом GPU)
+            ReduceColumnsSum(gradMuPart, gradMu.DataBuffer, totalRows);
+
+            return (gradX, gradMu);
+        }
+
+        // ============================================================================
+        // RWKV-5 WKV RECURRENT MATRIX ATTENTION (FORWARD & BACKWARD)
+        // ============================================================================
+
+        public unsafe Tensor Wkv5Forward(
+            Tensor r,
+            Tensor k,
+            Tensor v,
+            Tensor wDecay,
+            Tensor uBonus,
+            VirtualBuffer? stateBuf = null,
+            string layerId = "wkv5")
+        {
+            uint batch = (uint)r.Shape.First();
+            uint seqLen = (uint)r.Shape.Skip(1).First();
+            uint totalHeads = (uint)r.Shape.Skip(2).First();
+            uint headDim = (uint)r.Shape.Last();
+
+            bool reqGrad = r.RequiresGrad || k.RequiresGrad || v.RequiresGrad || wDecay.RequiresGrad || uBonus.RequiresGrad;
+            var y = new Tensor(r.Shape, _device, $"{layerId}_out", requiresGrad: reqGrad);
+
+            // Сохраняем распределение шардов по головам
+            Array.Copy(r.DataBuffer.ShardElementCounts, y.DataBuffer.ShardElementCounts, _device.DeviceCount);
+            Array.Copy(r.DataBuffer.ShardSizesBytes, y.DataBuffer.ShardSizesBytes, _device.DeviceCount);
+
+            // Если stateBuf не передан (режим обучения), создаём временный скретчпад или передаём wDecay как заглушку
+            VirtualBuffer activeStateBuf = stateBuf ?? wDecay.DataBuffer;
+
+            _device.Dispatch(
+                _kernels["wkv5_forward"],
+                buffers: new[] { r.DataBuffer, k.DataBuffer, v.DataBuffer, wDecay.DataBuffer, uBonus.DataBuffer, activeStateBuf, y.DataBuffer },
+                getWorkGroups: devIdx =>
+                {
+                    uint shardHeads = (uint)(r.DataBuffer.ShardElementCounts[devIdx] / (batch * seqLen * headDim));
+                    return (1u, shardHeads, batch); // 1 группа по X (64 потока >= headDim), shardHeads по Y, batch по Z
+                },
+                getPushConstants: (devIdx, ptr) =>
+                {
+                    uint shardHeads = (uint)(r.DataBuffer.ShardElementCounts[devIdx] / (batch * seqLen * headDim));
+                    *(Wkv5PushConstants*)ptr = new Wkv5PushConstants
+                    {
+                        Batch = batch,
+                        SeqLen = seqLen,
+                        ShardHeads = shardHeads,
+                        HeadDim = headDim,
+                        UseState = stateBuf != null ? 1u : 0u
+                    };
+                },
+                pushConstantSize: (uint)sizeof(Wkv5PushConstants)
+            );
+
+            if (reqGrad)
+            {
+                y.Creator = new Wkv5Op(r, k, v, wDecay, uBonus, y, this, layerId);
+            }
+
+            return y;
+        }
+
+        public unsafe (Tensor dR, Tensor dK, Tensor dV, Tensor dW, Tensor dU) Wkv5Backward(
+            Tensor gradOut,
+            Tensor r,
+            Tensor k,
+            Tensor v,
+            Tensor wDecay,
+            Tensor uBonus,
+            string layerId)
+        {
+            uint batch = (uint)r.Shape.First();
+            uint seqLen = (uint)r.Shape.Skip(1).First();
+            uint totalHeads = (uint)r.Shape.Skip(2).First();
+            uint headDim = (uint)r.Shape.Last();
+
+            var dR = new Tensor(r.Shape, _device, $"{layerId}_dr", requiresGrad: false);
+            var dK = new Tensor(k.Shape, _device, $"{layerId}_dk", requiresGrad: false);
+            var dV = new Tensor(v.Shape, _device, $"{layerId}_dv", requiresGrad: false);
+            var dW = new Tensor(wDecay.Shape, _device, $"{layerId}_dw", requiresGrad: false);
+            var dU = new Tensor(uBonus.Shape, _device, $"{layerId}_du", requiresGrad: false);
+
+            // Копируем метаданные шардирования по головам
+            Array.Copy(r.DataBuffer.ShardElementCounts, dR.DataBuffer.ShardElementCounts, _device.DeviceCount);
+            Array.Copy(r.DataBuffer.ShardSizesBytes, dR.DataBuffer.ShardSizesBytes, _device.DeviceCount);
+            Array.Copy(r.DataBuffer.ShardElementCounts, dK.DataBuffer.ShardElementCounts, _device.DeviceCount);
+            Array.Copy(r.DataBuffer.ShardSizesBytes, dK.DataBuffer.ShardSizesBytes, _device.DeviceCount);
+            Array.Copy(r.DataBuffer.ShardElementCounts, dV.DataBuffer.ShardElementCounts, _device.DeviceCount);
+            Array.Copy(r.DataBuffer.ShardSizesBytes, dV.DataBuffer.ShardSizesBytes, _device.DeviceCount);
+
+            // Буферы под dW и dU по батчам: [Batch, TotalHeads, HeadDim] (всегда FP32)
+            VirtualBuffer dWTarget = batch == 1
+                ? dW.DataBuffer
+                : _device.CreateUniverseBuffer($"{layerId}_dw_part", (long)batch * totalHeads * headDim, sizeof(float), MemoryAccess.DeviceOnly);
+
+            VirtualBuffer dUTarget = batch == 1
+                ? dU.DataBuffer
+                : _device.CreateUniverseBuffer($"{layerId}_du_part", (long)batch * totalHeads * headDim, sizeof(float), MemoryAccess.DeviceOnly);
+
+            if (batch > 1)
+            {
+                for (int i = 0; i < _device.DeviceCount; i++)
+                {
+                    dWTarget.ShardElementCounts[i] = wDecay.DataBuffer.ShardElementCounts[i] * batch;
+                    dWTarget.ShardSizesBytes[i] = dWTarget.ShardElementCounts[i] * sizeof(float);
+                    dUTarget.ShardElementCounts[i] = uBonus.DataBuffer.ShardElementCounts[i] * batch;
+                    dUTarget.ShardSizesBytes[i] = dUTarget.ShardElementCounts[i] * sizeof(float);
+                }
+            }
+
+            _device.Dispatch(
+                _kernels["wkv5_backward"],
+                buffers: new[] { r.DataBuffer, k.DataBuffer, v.DataBuffer, wDecay.DataBuffer, uBonus.DataBuffer, gradOut.DataBuffer, dR.DataBuffer, dK.DataBuffer, dV.DataBuffer, dWTarget, dUTarget },
+                getWorkGroups: devIdx =>
+                {
+                    uint shardHeads = (uint)(r.DataBuffer.ShardElementCounts[devIdx] / (batch * seqLen * headDim));
+                    return (1u, shardHeads, batch);
+                },
+                getPushConstants: (devIdx, ptr) =>
+                {
+                    uint shardHeads = (uint)(r.DataBuffer.ShardElementCounts[devIdx] / (batch * seqLen * headDim));
+                    *(Wkv5PushConstants*)ptr = new Wkv5PushConstants
+                    {
+                        Batch = batch,
+                        SeqLen = seqLen,
+                        ShardHeads = shardHeads,
+                        HeadDim = headDim,
+                        UseState = 0
+                    };
+                },
+                pushConstantSize: (uint)sizeof(Wkv5PushConstants)
+            );
+
+            // Если Batch > 1, суммируем батчи локально на каждом GPU
+            if (batch > 1)
+            {
+                ReduceColumnsSum(dWTarget, dW.DataBuffer, batch);
+                ReduceColumnsSum(dUTarget, dU.DataBuffer, batch);
+            }
+
+            return (dR, dK, dV, dW, dU);
+        }
+
+        #endregion
     }
 }

@@ -227,23 +227,10 @@ namespace cstorchvk.core
 
         private void UploadToShards(VirtualBuffer vBuffer, IntPtr hostPtr)
         {
-            long currentByteOffset = 0;
-            for (int i = 0; i < DeviceCount; i++)
-            {
-                long size = vBuffer.ShardSizesBytes[i];
-                if (size <= 0) continue;
-
-                // Примечание: для DeviceLocal памяти здесь используется Staging-буфер и vkCmdCopyBuffer.
-                // Для HostVisible можно сделать vkMapMemory напрямую:
-                void* mappedData;
-                if (_vk.MapMemory(_logicalDevices[i], vBuffer.DeviceMemories[i], 0, (ulong)size, 0, &mappedData) == Result.Success)
-                {
-                    System.Buffer.MemoryCopy((void*)(hostPtr + (nint)currentByteOffset), mappedData, size, size);
-                    _vk.UnmapMemory(_logicalDevices[i], vBuffer.DeviceMemories[i]);
-                }
-                currentByteOffset += size;
-            }
+            // Используем Staging-буфер и vkCmdCopyBuffer, так как тензоры лежат в DeviceLocal (VRAM)
+            UploadBuffer(vBuffer, hostPtr, vBuffer.TotalSizeBytes);
         }
+
 
         private uint FindMemoryType(PhysicalDevice physDev, uint typeFilter, MemoryPropertyFlags properties)
         {

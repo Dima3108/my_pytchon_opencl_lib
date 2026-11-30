@@ -1,0 +1,278 @@
+﻿using cstorchvk.compiler;
+using cstorchvk.core;
+using cstorchvk.io;
+using cstorchvk.nn;
+using cstorchvk.optim;
+using Silk.NET.Vulkan;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Text;
+
+namespace VulkanTest
+{
+    public class Program3
+    {
+        public static unsafe void Run()
+        {
+            Console.WriteLine("=== СКВОЗНОЙ ТЕСТ ОБУЧЕНИЯ RWKV-5 (EAGLE) НА VULKAN ===");
+
+            using var vk = Vk.GetApi();
+            var appInfo = new ApplicationInfo { SType = StructureType.ApplicationInfo, ApiVersion = Vk.Version12 };
+            var createInfo = new InstanceCreateInfo { SType = StructureType.InstanceCreateInfo, PApplicationInfo = &appInfo };
+
+            if (vk.CreateInstance(&createInfo, null, out var instance) != Result.Success)
+                throw new Exception("Ошибка инициализации Vulkan Instance.");
+
+            try
+            {
+                var devices = VulkanDeviceDiscovery.GetSupportedDevices(vk, instance);
+                Console.WriteLine($"Активных GPU в VirtualDevice: {devices.Count}");
+                for (int i = 0; i < devices.Count; i++)
+                    Console.WriteLine($"  [{i}] {devices[i].Name}");
+
+                using var vDevice = new VirtualDevice(vk, devices, DataType.Float32);
+                string kernelsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "vulkan_kernels");
+                var nn = new NnVkGlob(vDevice, kernelsDir);
+
+                // 1. Гиперпараметры мини-модели RWKV-5
+                int batch = 1;
+                int seqLen = 8;
+                int vocabSize = 64;
+                int dModel = 64;
+                int numHeads = 4;      // headDim = 16 (до 64 для нашего ядра wkv5)
+                int ffnHiddenDim = 128;
+
+                // 2. Инициализируем слои модели
+                using var embed = new Embedding(vDevice, nn, vocabSize, dModel, "rwkv_emb");
+                using var rwkvBlock = new Rwkv5Block(vDevice, nn, dModel, numHeads, ffnHiddenDim, layerId: "rwkv_layer0");
+
+                float[] finalGammaInit = new float[dModel];
+                Array.Fill(finalGammaInit, 1.0f);
+                using var finalNormGamma = new Tensor(finalGammaInit, new[] { dModel }, vDevice, "rwkv_final_norm.gamma", requiresGrad: true);
+
+                using var lmHead = new Linear(vDevice, nn, dModel, vocabSize, "rwkv_lm_head");
+
+                // 3. Собираем все обучаемые параметры и создаём оптимизатор AdamW
+                var allParams = new List<Tensor> { embed.Weight, finalNormGamma, lmHead.Weight, lmHead.Bias };
+                allParams.AddRange(rwkvBlock.Parameters());
+
+                var optimizer = new AdamW(vDevice, nn, allParams, lr: 8e-3f, weightDecay: 0.01f);
+
+                // 4. Подготавливаем входной массив X и желаемый отклик Y_1
+                int[] X = new int[] { 2, 5, 12, 7, 33, 19, 41, 8 };
+                int[] Y_1 = new int[] { 5, 12, 7, 33, 19, 41, 8, 63 };
+
+                Console.WriteLine($"\nВходная последовательность X:   [{string.Join(", ", X)}]");
+                Console.WriteLine($"Желаемый отклик Y_1 (Target):  [{string.Join(", ", Y_1)}]\n");
+
+                var sw = Stopwatch.StartNew();
+
+                // 5. Цикл обучения (40 шагов)
+                int epochs = 40;
+                for (int step = 1; step <= epochs; step++)
+                {
+                    optimizer.ZeroGrad();
+
+                    // Forward pass (state = null, так как при обучении прогоняем всю последовательность целиком)
+                    var h0 = embed.Forward(X, new[] { batch, seqLen });
+                    var h1 = rwkvBlock.Forward(h0, state: null);
+                    var hNorm = nn.RmsNorm(h1, finalNormGamma, "rwkv_final_rms");
+                    var logits = lmHead.Forward(hNorm);
+
+                    // Вычисляем CrossEntropyLoss
+                    using var loss = nn.CrossEntropyLoss(logits, Y_1, "rwkv_ce_loss");
+                    float lossVal = HostReturner.ToCpu(loss).First();
+
+                    // Backward pass (включая рекуррентный откат матричного состояния WKV-5) и шаг AdamW
+                    AutoGrad.Backward(loss, nn);
+                    optimizer.Step();
+
+                    if (step == 1 || step % 5 == 0 || step == epochs)
+                    {
+                        int[] currentY = PredictArgmaxTokens(logits, seqLen, vocabSize);
+                        double itPerSec = step / sw.Elapsed.TotalSeconds;
+                        Console.WriteLine($"Шаг {step,2}/{epochs} | Loss: {lossVal:F5} | {itPerSec:F1} it/s | Фактический Y: [{string.Join(", ", currentY)}]");
+                    }
+                }
+                sw.Stop();
+
+                // 6. Финальная проверка и сверка с пошаговым инференсом через Rwkv5LayerState (O(1) режим!)
+                var evalH0 = embed.Forward(X, new[] { batch, seqLen });
+                var evalH1 = rwkvBlock.Forward(evalH0, state: null);
+                var evalNorm = nn.RmsNorm(evalH1, finalNormGamma, "rwkv_eval_rms");
+                var evalLogits = lmHead.Forward(evalNorm);
+                int[] Y = PredictArgmaxTokens(evalLogits, seqLen, vocabSize);
+
+                int matches = 0;
+                for (int i = 0; i < seqLen; i++)
+                {
+                    if (Y[i] == Y_1[i]) matches++;
+                }
+
+                Console.WriteLine("\n=== ИТОГ ПРОВЕРКИ RWKV-5 ===");
+                Console.WriteLine($"Желаемый Y_1:    [{string.Join(", ", Y_1)}]");
+                Console.WriteLine($"Фактический Y:   [{string.Join(", ", Y)}]");
+                Console.WriteLine($"Точность (Acc):  {matches}/{seqLen} ({(matches * 100.0 / seqLen):F1}%)");
+                Console.WriteLine($"средняя скорость в итерациях:{(double)epochs/sw.Elapsed.TotalSeconds} it/s");
+                // Обязательно очищаем кэш ядер строго ДО выхода из using VirtualDevice!
+                JITProgramCache.ClearCache();
+            }
+            finally
+            {
+                vk.DestroyInstance(instance, null);
+            }
+        }
+
+        public static unsafe void Run2()
+        {
+            Console.WriteLine("=== ТЕСТ ОБУЧЕНИЯ TRANSFORMER LM НА VULKAN ===");
+
+            using var vk = Vk.GetApi();
+            var appInfo = new ApplicationInfo { SType = StructureType.ApplicationInfo, ApiVersion = Vk.Version12 };
+            var createInfo = new InstanceCreateInfo { SType = StructureType.InstanceCreateInfo, PApplicationInfo = &appInfo };
+
+            if (vk.CreateInstance(&createInfo, null, out var instance) != Result.Success)
+                throw new Exception("Ошибка инициализации Vulkan Instance.");
+
+            try
+            {
+                var devices = VulkanDeviceDiscovery.GetSupportedDevices(vk, instance);
+                Console.WriteLine($"Активных GPU в VirtualDevice: {devices.Count}");
+                for (int i = 0; i < devices.Count; i++)
+                    Console.WriteLine($"  [{i}] {devices[i].Name}");
+
+                using var vDevice = new VirtualDevice(vk, devices, DataType.Float32);
+                string kernelsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "vulkan_kernels");
+                var nn = new NnVkGlob(vDevice, kernelsDir);
+
+                // 1. Гиперпараметры мини-трансформера
+                int batch = 1;
+                int seqLen = 8;
+                int vocabSize = 64;
+                int dModel = 64;
+                int numHeads = 4;      // headDim = 16 (кратно 16 для FlashAttention)
+                int ffnHiddenDim = 128;
+
+                // 2. Инициализируем слои модели
+                using var embed = new Embedding(vDevice, nn, vocabSize, dModel, "tok_emb");
+                using var block1 = new TransformerBlock(vDevice, nn, dModel, numHeads, ffnHiddenDim, isCausal: true, layerId: "layer0");
+
+                float[] finalGammaInit = new float[dModel];
+                Array.Fill(finalGammaInit, 1.0f);
+                using var finalNormGamma = new Tensor(finalGammaInit, new[] { dModel }, vDevice, "final_norm.gamma", requiresGrad: true);
+
+                using var lmHead = new Linear(vDevice, nn, dModel, vocabSize, "lm_head");
+
+                // 3. Собираем все обучаемые параметры и создаём оптимизатор AdamW
+                var allParams = new List<Tensor> { embed.Weight, finalNormGamma, lmHead.Weight, lmHead.Bias };
+                allParams.AddRange(block1.Parameters());
+
+                var optimizer = new AdamW(vDevice, nn, allParams, lr: 5e-3f, weightDecay: 0.01f);
+
+                // 4. Подготавливаем входной массив токенов X и желаемый отклик Y_1
+                // Например, задача сдвига/повторения паттерна токенов
+                int[] X = new int[] { 2, 5, 12, 7, 33, 19, 41, 8 };
+                int[] Y_1 = new int[] { 5, 12, 7, 33, 19, 41, 8, 63 };
+
+                Console.WriteLine($"\nВходная последовательность X:   [{string.Join(", ", X)}]");
+                Console.WriteLine($"Желаемый отклик Y_1 (Target):  [{string.Join(", ", Y_1)}]\n");
+
+                // 5. Цикл обучения (40 шагов)
+                int epochs = 40;
+                var timer = Stopwatch.StartNew();
+                for (int step = 1; step <= epochs; step++)
+                {
+                    optimizer.ZeroGrad();
+
+                    // Forward pass
+                    var h0 = embed.Forward(X, new[] { batch, seqLen });
+                    //Console.WriteLine($"h0 max abs: {HostReturner.ToCpu(h0).Max(MathF.Abs)}");
+
+                    var h1 = block1.Forward(h0, posOffset: 0);
+                   // Console.WriteLine($"h1 max abs: {HostReturner.ToCpu(h1).Max(MathF.Abs)}");
+
+                    var hNorm = nn.RmsNorm(h1, finalNormGamma, "final_rms");
+                   // Console.WriteLine($"hNorm max abs: {HostReturner.ToCpu(hNorm).Max(MathF.Abs)}");
+
+                    var logits = lmHead.Forward(hNorm);
+                    //Console.WriteLine($"logits max abs: {HostReturner.ToCpu(logits).Max(MathF.Abs)}");
+
+
+                    // Вычисляем CrossEntropyLoss
+                    using var loss = nn.CrossEntropyLoss(logits, Y_1, "ce_loss");
+                    float lossVal = HostReturner.ToCpu(loss).First();
+
+                    // Backward pass и обновление весов
+                    AutoGrad.Backward(loss, nn);
+                    optimizer.Step();
+
+                    if (step == 1 || step % 5 == 0 || step == epochs)
+                    {
+                        int[] currentY = PredictArgmaxTokens(logits, seqLen, vocabSize);
+                        Console.WriteLine($"Шаг {step,2}/{epochs} | Loss: {lossVal:F5} | Фактический Y: [{string.Join(", ", currentY)}]");
+                    }
+                }
+                timer.Stop();
+                double time_ = (double)epochs / timer.Elapsed.TotalSeconds;
+                Console.WriteLine($"среднея скорость:{time_} it/s");
+                // 6. Финальная проверка совпадения Y и Y_1
+                var finalH0 = embed.Forward(X, new[] { batch, seqLen });
+                var finalH1 = block1.Forward(finalH0, posOffset: 0);
+                var finalNorm = nn.RmsNorm(finalH1, finalNormGamma, "eval_rms");
+                var finalLogits = lmHead.Forward(finalNorm);
+                int[] Y = PredictArgmaxTokens(finalLogits, seqLen, vocabSize);
+
+                int matches = 0;
+                for (int i = 0; i < seqLen; i++)
+                {
+                    if (Y[i] == Y_1[i]) matches++;
+                }
+
+                Console.WriteLine("\n=== ИТОГ ПРОВЕРКИ ===");
+                Console.WriteLine($"Желаемый Y_1:    [{string.Join(", ", Y_1)}]");
+                Console.WriteLine($"Фактический Y:   [{string.Join(", ", Y)}]");
+                Console.WriteLine($"Точность (Acc):  {matches}/{seqLen} ({(matches * 100.0 / seqLen):F1}%)");
+                // Сохраняем все параметры в FP32 (или передайте saveAsFloat16: true для сжатия файла в 2 раза)
+                SafeTensorsSerializer.Save("my_transformer.safetensors", allParams, saveAsFloat16: false);
+
+                // Обязательно очищаем кэш ядер до выхода из using VirtualDevice!
+                JITProgramCache.ClearCache();
+            }
+            finally
+            {
+                vk.DestroyInstance(instance, null);
+            }
+        }
+
+        /// <summary>
+        /// Скачивает логиты [1, SeqLen, VocabSize] с GPU и находит индекс максимального значения (argmax) для каждого токена.
+        /// </summary>
+        private static int[] PredictArgmaxTokens(Tensor logits, int seqLen, int vocabSize)
+        {
+            float[] hostLogits = HostReturner.ToCpu(logits);
+            int[] predicted = new int[seqLen];
+
+            //for (int s = 0; s < seqLen; s++)
+            Parallel.For(0, seqLen, s =>
+            {
+                int rowOffset = s * vocabSize;
+                float maxVal = float.NegativeInfinity;
+                int bestId = 0;
+
+                for (int v = 0; v < vocabSize; v++)
+                {
+                    float val = hostLogits[rowOffset + v];
+                    if (val > maxVal)
+                    {
+                        maxVal = val;
+                        bestId = v;
+                    }
+                }
+                predicted[s] = bestId;
+            });
+
+            return predicted;
+        }
+    }
+}

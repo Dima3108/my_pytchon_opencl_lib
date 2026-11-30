@@ -342,4 +342,89 @@ namespace cstorchvk.autograd
         }
     }
 }
+public class ReshapeOp : Op
+{
+    public ReshapeOp(Tensor input, Tensor output)
+    {
+        Inputs = new[] { input };
+        Output = output;
+        // Engine не нужен, так как изменение формы не запускает шейдеры
+    }
+
+    public override Tensor[] Backward(Tensor gradOutput)
+    {
+        // На обратном проходе просто возвращаем градиенту исходную форму входного тензора
+        Tensor gradInput = new Tensor(Inputs.First().Shape, gradOutput.Device, gradOutput.TensorID, requiresGrad: false);
+        Array.Copy(gradOutput.DataBuffer.ShardElementCounts, gradInput.DataBuffer.ShardElementCounts, gradOutput.Device.DeviceCount);
+        Array.Copy(gradOutput.DataBuffer.ShardSizesBytes, gradInput.DataBuffer.ShardSizesBytes, gradOutput.Device.DeviceCount);
+        return new Tensor[] { gradInput };
+    }
+}
+
+
+namespace cstorchvk.autograd
+{
+    public class TokenShiftOp : Op
+    {
+        private readonly string _layerId;
+
+        public TokenShiftOp(Tensor x, Tensor mu, Tensor output, NnVkGlob engine, string layerId)
+        {
+            Inputs = new[] { x, mu };
+            Output = output;
+            Engine = engine ?? throw new ArgumentNullException(nameof(engine));
+            _layerId = layerId;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            if (gradOutput == null) throw new ArgumentNullException(nameof(gradOutput));
+
+            var (gradX, gradMu) = Engine.TokenShiftBackward(
+                gradOutput,
+                Inputs.First(), // x
+                Inputs.Last(),  // mu
+                _layerId);
+
+            return new[] { gradX, gradMu };
+        }
+    }
+
+    public class Wkv5Op : Op
+    {
+        private readonly string _layerId;
+
+        public Wkv5Op(
+            Tensor r,
+            Tensor k,
+            Tensor v,
+            Tensor wDecay,
+            Tensor uBonus,
+            Tensor output,
+            NnVkGlob engine,
+            string layerId)
+        {
+            Inputs = new[] { r, k, v, wDecay, uBonus };
+            Output = output;
+            Engine = engine ?? throw new ArgumentNullException(nameof(engine));
+            _layerId = layerId;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            if (gradOutput == null) throw new ArgumentNullException(nameof(gradOutput));
+
+            var (dR, dK, dV, dW, dU) = Engine.Wkv5Backward(
+                gradOutput,
+                Inputs.First(),          // r
+                Inputs.Skip(1).First(),  // k
+                Inputs.Skip(2).First(),  // v
+                Inputs.Skip(3).First(),  // wDecay
+                Inputs.Last(),           // uBonus
+                _layerId);
+
+            return new[] { dR, dK, dV, dW, dU };
+        }
+    }
+}
 

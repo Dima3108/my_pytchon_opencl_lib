@@ -13,7 +13,7 @@ namespace cstorchvk
     {
         static unsafe void Main(string[] args)
         {
-            Program2.Main2(args);
+            Program3.Run();
             return;
             Console.WriteLine("=== ЗАПУСК ТЕСТОВОГО ПРОГОНА CSTORCHVK ===");
 

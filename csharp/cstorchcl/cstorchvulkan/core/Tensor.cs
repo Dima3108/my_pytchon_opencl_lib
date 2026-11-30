@@ -105,5 +105,26 @@ namespace cstorchvk.core
             Grad = null;
             // Сами VkBuffer живут в кэше VirtualDevice и переиспользуются по TensorID
         }
+        // Добавьте в класс Tensor:
+        /// <summary>
+        /// Возвращает новое представление тензора с другой формой, разделяющее тот же буфер памяти GPU (zero-copy).
+        /// </summary>
+        public Tensor View(int[] newShape, string? viewId = null)
+        {
+            if (CalculateSize(newShape) != Size)
+                throw new InvalidOperationException("Несовпадение общего числа элементов при View.");
+
+            // Создаём новый объект Tensor с тем же TensorID (значит, он возьмёт тот же VirtualBuffer из кэша!)
+            var viewTensor = new Tensor(newShape, Device, viewId ?? TensorID, RequiresGrad);
+
+            // Если View с новым ID, привязываем тот же DataBuffer напрямую (или просто используем тот же TensorID)
+            if (RequiresGrad)
+            {
+                viewTensor.Creator = new ReshapeOp(this, viewTensor);
+            }
+
+            return viewTensor;
+        }
+
     }
 }

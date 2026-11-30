@@ -65,28 +65,29 @@ namespace cstorchvk.nn
             var vProj = Wv.Forward(x);
 
             // 2. Разбиваем последнюю ось на [Heads, HeadDim] (метаданные без копирования)
-            qProj.ReShape(new[] { batch, seqLen, _numHeads, _headDim });
-            kProj.ReShape(new[] { batch, seqLen, _numHeads, _headDim });
-            vProj.ReShape(new[] { batch, seqLen, _numHeads, _headDim });
+            var q4D = qProj.View(new[] { batch, seqLen, _numHeads, _headDim });
+            var k4D = kProj.View(new[] { batch, seqLen, _numHeads, _headDim });
+            var v4D = vProj.View(new[] { batch, seqLen, _numHeads, _headDim });
 
-            // 3. Переставляем оси -> [Batch, Heads, SeqLen, HeadDim] (локально на каждом GPU)
-            var qHeads = _nn.Permute(qProj, new[] { 0, 2, 1, 3 }, shardedAxis: 2, $"{_layerId}.perm_q");
-            var kHeads = _nn.Permute(kProj, new[] { 0, 2, 1, 3 }, shardedAxis: 2, $"{_layerId}.perm_k");
-            var vHeads = _nn.Permute(vProj, new[] { 0, 2, 1, 3 }, shardedAxis: 2, $"{_layerId}.perm_v");
+            // 3. Переставляем оси -> [Batch, Heads, SeqLen, HeadDim]
+            var qHeads = _nn.Permute(q4D, new[] { 0, 2, 1, 3 }, shardedAxis: 2, $"{_layerId}.perm_q");
+            var kHeads = _nn.Permute(k4D, new[] { 0, 2, 1, 3 }, shardedAxis: 2, $"{_layerId}.perm_k");
+            var vHeads = _nn.Permute(v4D, new[] { 0, 2, 1, 3 }, shardedAxis: 2, $"{_layerId}.perm_v");
+
 
             // 4. Применяем RoPE к Q и K (локально на каждом GPU)
             var qRope = _nn.ApplyRoPE(qHeads, posOffset, _ropeTheta, isBackward: false, $"{_layerId}.rope_q");
             var kRope = _nn.ApplyRoPE(kHeads, posOffset, _ropeTheta, isBackward: false, $"{_layerId}.rope_k");
 
             // 5. Тайловый FlashAttention (локально на каждом GPU без межкартового обмена)
-            var attnHeads = _nn.FlashAttention(qRope, kRope, vHeads, _isCausal, $"{_layerId}.flash");
+            var attnHeads = _nn.FlashAttention(qRope, kRope, vHeads, _isCausal,layerId: $"{_layerId}.flash");
 
             // 6. Возвращаем оси в [Batch, SeqLen, Heads, HeadDim] -> ReShape в [Batch, SeqLen, dModel]
             var attnPerm = _nn.Permute(attnHeads, new[] { 0, 2, 1, 3 }, shardedAxis: 1, $"{_layerId}.perm_out");
-            attnPerm.ReShape(new[] { batch, seqLen, _dModel });
+            var attn3D = attnPerm.View(new[] { batch, seqLen, _dModel });
 
             // 7. Финальная выходная проекция Wo
-            return Wo.Forward(attnPerm);
+            return Wo.Forward(attn3D);
         }
 
         public IEnumerable<Tensor> Parameters()

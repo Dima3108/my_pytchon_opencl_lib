@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("LSTMTest")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e526acf732688f529810c3a9c782a9282620051d")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+bc1ff98b0eec6477b7d9bcc88e2fa1c3bb294028")]
 [assembly: System.Reflection.AssemblyProductAttribute("LSTMTest")]
 [assembly: System.Reflection.AssemblyTitleAttribute("LSTMTest")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
