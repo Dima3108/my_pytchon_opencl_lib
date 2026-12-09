@@ -73,10 +73,19 @@ namespace cstorchvk.nn
             LmHead = new Linear(device, nn, dModel, vocabSize, $"{modelPrefix}.lm_head");
         }
 
+        
+
         /// <summary>
-        /// Прямой проход модели: принимает массив индексов токенов формы [Batch * SeqLen] и возвращает логиты [Batch, SeqLen, VocabSize].
+        /// Вычисляет логиты и функцию потерь CrossEntropyLoss для одного шага обучения.
         /// </summary>
-        public Tensor Forward(int[] tokenIds, int batch, int seqLen, uint posOffset = 0)
+        public Tensor ForwardLoss(int[] inputTokenIds, int[] targetTokenIds, int batch, int seqLen)
+        {
+            var logits = Forward(inputTokenIds, batch, seqLen, posOffset: 0);
+            return _nn.CrossEntropyLoss(logits, targetTokenIds,layerId: "lm_ce_loss");
+        }
+
+        // В классе TransformerLM:
+        public Tensor Forward(int[] tokenIds, int batch, int seqLen, uint posOffset = 0, KVCache? kvCache = null)
         {
             if (tokenIds.Length != batch * seqLen)
                 throw new ArgumentException($"Ожидалось {batch * seqLen} токенов, получено {tokenIds.Length}.");
@@ -85,25 +94,16 @@ namespace cstorchvk.nn
 
             for (int i = 0; i < NumLayers; i++)
             {
-                h = Layers[i].Forward(h, posOffset);
+                h = Layers[i].Forward(h, posOffset, kvCache, layerIndex: i);
             }
+
+            // После того как все слои обновили свои слоты кэша, сдвигаем счётчик позиции кэша
+            kvCache?.Advance(seqLen);
 
             var hNorm = _nn.RmsNorm(h, FinalNormGamma, "final_rms");
             return LmHead.Forward(hNorm);
         }
 
-        /// <summary>
-        /// Вычисляет логиты и функцию потерь CrossEntropyLoss для одного шага обучения.
-        /// </summary>
-        public Tensor ForwardLoss(int[] inputTokenIds, int[] targetTokenIds, int batch, int seqLen)
-        {
-            var logits = Forward(inputTokenIds, batch, seqLen, posOffset: 0);
-            return _nn.CrossEntropyLoss(logits, targetTokenIds, "lm_ce_loss");
-        }
-
-        /// <summary>
-        /// Авторегрессионная генерация новых токенов (инференс) с поддержкой Temperature и Top-K сэмплирования.
-        /// </summary>
         public int[] Generate(
             int[] promptTokens,
             int maxNewTokens,
@@ -118,21 +118,35 @@ namespace cstorchvk.nn
             var rng = new Random(seed);
             var generated = new List<int>(promptTokens);
 
-            for (int step = 0; step < maxNewTokens; step++)
+            // Если промпт длиннее MaxSeqLen, берём хвост длиной MaxSeqLen - 1
+            int initialLen = Math.Min(promptTokens.Length, MaxSeqLen - 1);
+            int[] initialPrompt = promptTokens.Skip(promptTokens.Length - initialLen).ToArray();
+
+            using var kvCache = new KVCache(_device, NumLayers, NumHeads, MaxSeqLen, DModel / NumHeads, "gen_kv_cache");
+
+            // 1. PREFILL: прогоняем весь промпт за 1 вызов, заполняя KV-Cache
+            var prefillLogits = Forward(initialPrompt, batch: 1, seqLen: initialLen, kvCache: kvCache);
+            float[] prefillHost = HostReturner.ToCpu(prefillLogits);
+
+            float[] lastLogits = new float[VocabSize];
+            Array.Copy(prefillHost, (initialLen - 1) * VocabSize, lastLogits, 0, VocabSize);
+
+            int nextToken = SampleToken(lastLogits, temperature, topK, rng);
+            generated.Add(nextToken);
+
+            if (eosTokenId >= 0 && nextToken == eosTokenId)
+                return generated.ToArray();
+
+            // 2. DECODE: генерируем по 1 токену за шаг (seqLen = 1), читая историю из KV-Cache
+            for (int step = 1; step < maxNewTokens; step++)
             {
-                // Обрезаем контекст до MaxSeqLen, если последовательность стала длиннее
-                int contextLen = Math.Min(generated.Count, MaxSeqLen);
-                int[] context = generated.Skip(generated.Count - contextLen).ToArray();
+                if (kvCache.CurrentSeqLen >= MaxSeqLen)
+                    break; // Достигнут предел окна контекста
 
-                // Прогоняем контекст и забираем логиты последнего токена
-                var logits = Forward(context, batch: 1, seqLen: contextLen, posOffset: 0);
-                float[] allLogits = HostReturner.ToCpu(logits);
+                var stepLogits = Forward(new int[] { nextToken }, batch: 1, seqLen: 1, kvCache: kvCache);
+                float[] stepHost = HostReturner.ToCpu(stepLogits);
 
-                int lastTokenOffset = (contextLen - 1) * VocabSize;
-                float[] lastLogits = new float[VocabSize];
-                Array.Copy(allLogits, lastTokenOffset, lastLogits, 0, VocabSize);
-
-                int nextToken = SampleToken(lastLogits, temperature, topK, rng);
+                nextToken = SampleToken(stepHost, temperature, topK, rng);
                 generated.Add(nextToken);
 
                 if (eosTokenId >= 0 && nextToken == eosTokenId)
@@ -141,6 +155,7 @@ namespace cstorchvk.nn
 
             return generated.ToArray();
         }
+
 
         private int SampleToken(float[] logits, float temperature, int topK, Random rng)
         {

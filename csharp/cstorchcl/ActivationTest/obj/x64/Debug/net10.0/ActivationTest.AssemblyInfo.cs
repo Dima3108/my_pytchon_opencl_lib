@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ActivationTest")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d6d8e052830b4b22bf1fb5c1903c5aa6b2dc4935")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+40acfcd18281b7a61f5bf1406d5acb1f48620ee5")]
 [assembly: System.Reflection.AssemblyProductAttribute("ActivationTest")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ActivationTest")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

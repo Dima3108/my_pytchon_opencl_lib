@@ -87,7 +87,7 @@ namespace cstorchvk.io
             if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
                 Directory.CreateDirectory(dir);
 
-            using var fs = new FileStream(filePath, FileMode.Create, FileAccess.Write, FileShare.None);
+            using var fs = new FileStream(filePath, FileMode.Create, FileAccess.Write, FileShare.Read);
             using var writer = new BinaryWriter(fs);
 
             // 1. Записываем 8-байтовую длину заголовка (Little-Endian)

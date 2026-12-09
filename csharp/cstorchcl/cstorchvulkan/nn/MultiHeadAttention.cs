@@ -54,41 +54,67 @@ namespace cstorchvk.nn
             Wo = new Linear(device, nn, dModel, dModel, $"{layerId}.wo");
         }
 
-        public Tensor Forward(Tensor x, uint posOffset = 0)
+        // В классе MultiHeadAttention:
+        public Tensor Forward(Tensor x, uint posOffset = 0, KVCache? kvCache = null, int layerIndex = 0)
         {
             int batch = x.Shape.First();
             int seqLen = x.Shape.Skip(1).First();
 
-            // 1. Линейные проекции Q, K, V: [Batch, SeqLen, dModel] (шардированы по головам!)
+            uint effectivePosOffset = kvCache != null ? (uint)kvCache.CurrentSeqLen : posOffset;
+
             var qProj = Wq.Forward(x);
             var kProj = Wk.Forward(x);
             var vProj = Wv.Forward(x);
 
-            // 2. Разбиваем последнюю ось на [Heads, HeadDim] (метаданные без копирования)
             var q4D = qProj.View(new[] { batch, seqLen, _numHeads, _headDim });
             var k4D = kProj.View(new[] { batch, seqLen, _numHeads, _headDim });
             var v4D = vProj.View(new[] { batch, seqLen, _numHeads, _headDim });
 
-            // 3. Переставляем оси -> [Batch, Heads, SeqLen, HeadDim]
             var qHeads = _nn.Permute(q4D, new[] { 0, 2, 1, 3 }, shardedAxis: 2, $"{_layerId}.perm_q");
             var kHeads = _nn.Permute(k4D, new[] { 0, 2, 1, 3 }, shardedAxis: 2, $"{_layerId}.perm_k");
             var vHeads = _nn.Permute(v4D, new[] { 0, 2, 1, 3 }, shardedAxis: 2, $"{_layerId}.perm_v");
 
+            var qRope = _nn.ApplyRoPE(qHeads, effectivePosOffset, _ropeTheta, isBackward: false, $"{_layerId}.rope_q");
+            var kRope = _nn.ApplyRoPE(kHeads, effectivePosOffset, _ropeTheta, isBackward: false, $"{_layerId}.rope_k");
 
-            // 4. Применяем RoPE к Q и K (локально на каждом GPU)
-            var qRope = _nn.ApplyRoPE(qHeads, posOffset, _ropeTheta, isBackward: false, $"{_layerId}.rope_q");
-            var kRope = _nn.ApplyRoPE(kHeads, posOffset, _ropeTheta, isBackward: false, $"{_layerId}.rope_k");
+            Tensor attnHeads;
+            if (kvCache != null)
+            {
+                if (batch != 1)
+                    throw new NotSupportedException("KVCache в текущей версии поддерживает генерацию с batch = 1.");
 
-            // 5. Тайловый FlashAttention (локально на каждом GPU без межкартового обмена)
-            var attnHeads = _nn.FlashAttention(qRope, kRope, vHeads, _isCausal,layerId: $"{_layerId}.flash");
+                // 1. Записываем новые K и V в кэш
+                _nn.WriteKvCache(
+                    kRope,
+                    vHeads,
+                    kvCache.Keys[layerIndex],
+                    kvCache.Values[layerIndex],
+                    effectivePosOffset,
+                    (uint)kvCache.MaxSeqLen);
 
-            // 6. Возвращаем оси в [Batch, SeqLen, Heads, HeadDim] -> ReShape в [Batch, SeqLen, dModel]
+                // 2. Считаем внимание по всем накопленным в кэше токенам
+                attnHeads = _nn.FlashAttention(
+                    qRope,
+                    kRope,
+                    vHeads,
+                    _isCausal,
+                    kvCacheK: kvCache.Keys[layerIndex],
+                    kvCacheV: kvCache.Values[layerIndex],
+                    posOffset: effectivePosOffset,
+                    maxCacheSeqLen: (uint)kvCache.MaxSeqLen,
+                    layerId: $"{_layerId}.flash_kv");
+            }
+            else
+            {
+                attnHeads = _nn.FlashAttention(qRope, kRope, vHeads, _isCausal, layerId: $"{_layerId}.flash");
+            }
+
             var attnPerm = _nn.Permute(attnHeads, new[] { 0, 2, 1, 3 }, shardedAxis: 1, $"{_layerId}.perm_out");
             var attn3D = attnPerm.View(new[] { batch, seqLen, _dModel });
 
-            // 7. Финальная выходная проекция Wo
             return Wo.Forward(attn3D);
         }
+
 
         public IEnumerable<Tensor> Parameters()
         {

@@ -1,0 +1,15 @@
+C:\LLModels\ImageFromTestItText\cat1.jpg
+C:\LLModels\ImageFromTestItText\cat2.jpg
+C:\LLModels\ImageFromTestItText\ComputerMouse1.jpg
+C:\LLModels\ImageFromTestItText\ComputerMouse2.jpg
+C:\LLModels\ImageFromTestItText\gpu1.jpg
+C:\LLModels\ImageFromTestItText\gpu2.jpg
+C:\LLModels\ImageFromTestItText\водоем1.jpg
+C:\LLModels\ImageFromTestItText\водоем2.jpg
+C:\LLModels\ImageFromTestItText\мыш1.jpg
+C:\LLModels\ImageFromTestItText\мыш2.jpg
+C:\LLModels\ImageFromTestItText\такса1.jpg
+C:\LLModels\ImageFromTestItText\такса2.jpg
+C:\LLModels\ImageFromTestItText\такса3.jpg
+C:\LLModels\ImageFromTestItText\часы1.jpg
+C:\LLModels\ImageFromTestItText\часы2.jpg

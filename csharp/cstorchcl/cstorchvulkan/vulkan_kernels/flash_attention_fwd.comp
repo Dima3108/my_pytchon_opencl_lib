@@ -10,14 +10,17 @@ layout(std430, binding = 3) writeonly buffer BufO { float O[]; };
 layout(std430, binding = 4) writeonly buffer BufL { float L[]; };
 
 layout(push_constant) uniform PushConsts {
-    uint batchHeads;    // Batch * ShardHeads
-    uint qSeqLen;       // Длина текущего запроса Q (L при обучении/Prefill, 1 при Decode)
-    uint kvSeqLen;      // Сколько актуальных токенов сейчас в кэше (posOffset + qSeqLen)
-    uint kvStrideSeq;   // Физический размер оси SeqLen в буфере K/V (= qSeqLen без кэша, или maxSeqLen с кэшем)
+    uint batchHeads;    // Batch * ShardQHeads
+    uint shardQHeads;   // Число голов Q на ЭТОМ GPU
+    uint numGroups;     // numHeads / numKvHeads (1 для обычного MHA, >1 для GQA)
+    uint qSeqLen;       // Длина текущего запроса Q
+    uint kvSeqLen;      // Актуальная длина кэша K/V
+    uint kvStrideSeq;   // Физическая длина оси SeqLen в K/V
     uint headDim;       // До 128 (кратно 16)
     float scale;        // 1.0 / sqrt(headDim)
     uint isCausal;      // 1 = Decoder
-    uint posOffset;     // Смещение позиции Q относительно начала кэша (0 при обучении/Prefill, pos при Decode)
+    uint posOffset;     // Смещение позиции Q в кэше
+    float softCap;      // Gemma Attention Logit Soft-Capping (0.0 = выключено, 50.0 = Gemma 2)
 } pc;
 
 #define TILE_DIM 16
@@ -37,11 +40,18 @@ void main() {
 
     if (bh >= pc.batchHeads) return;
 
+    // Вычисляем индекс соответствующей головы K/V для Grouped-Query Attention (GQA)
+    uint batchIdx = bh / pc.shardQHeads;
+    uint qHeadIdx = bh % pc.shardQHeads;
+    uint shardKvHeads = pc.shardQHeads / pc.numGroups;
+    uint kvHeadIdx = qHeadIdx / pc.numGroups;
+    uint kvBh = batchIdx * shardKvHeads + kvHeadIdx;
+
     uint qRow = qBlockIdx * 16 + ty;
     uint baseOffsetQ  = bh * pc.qSeqLen * pc.headDim;
-    uint baseOffsetKV = bh * pc.kvStrideSeq * pc.headDim;
+    uint baseOffsetKV = kvBh * pc.kvStrideSeq * pc.headDim;
 
-    // 1. Загружаем свой тайл Q [16, headDim] в shared память один раз
+    // 1. Загружаем свой тайл Q [16, headDim] в shared память
     for (uint d = tx; d < pc.headDim; d += 16) {
         if (qRow < pc.qSeqLen) {
             sQ[ty][d] = Q[baseOffsetQ + qRow * pc.headDim + d];
@@ -57,7 +67,6 @@ void main() {
 
     barrier();
 
-    // Глобальная позиция конца текущего блока Q с учетом смещения в кэше
     uint maxGlobalQPos = pc.posOffset + (qBlockIdx + 1) * 16;
     uint maxKvSeq = (pc.isCausal == 1) ? min(pc.kvSeqLen, maxGlobalQPos) : pc.kvSeqLen;
     uint numKvBlocks = (maxKvSeq + 15) / 16;
@@ -65,7 +74,7 @@ void main() {
     for (uint kvBlock = 0; kvBlock < numKvBlocks; kvBlock++) {
         uint kvRow = kvBlock * 16 + ty;
 
-        // 2. Загружаем тайлы K и V с учетом физического шага буфера kvStrideSeq
+        // 2. Загружаем тайлы K и V из общей для группы головы kvBh
         for (uint d = tx; d < pc.headDim; d += 16) {
             if (kvRow < pc.kvSeqLen) {
                 uint kvAddr = baseOffsetKV + kvRow * pc.headDim + d;
@@ -78,7 +87,7 @@ void main() {
         }
         barrier();
 
-        // 3. Считаем S[ty][tx] = dot(Q[ty], K[tx]) * scale с учетом смещения posOffset
+        // 3. Считаем S[ty][tx] = dot(Q[ty], K[tx]) * scale (+ опциональный Soft-Capping)
         uint kGlobalCol = kvBlock * 16 + tx;
         uint qGlobalPos = pc.posOffset + qRow;
         float score = -3.402823466e+38;
@@ -90,12 +99,17 @@ void main() {
                     dot += sQ[ty][d] * sK[tx][d];
                 }
                 score = dot * pc.scale;
+
+                // Attention Logit Soft-Capping (Gemma 2)
+                if (pc.softCap > 0.0) {
+                    score = pc.softCap * tanh(score / pc.softCap);
+                }
             }
         }
         sS[ty][tx] = score;
         barrier();
 
-        // 4. Online Softmax обновление для строки ty
+        // 4. Online Softmax
         float m_ij = -3.402823466e+38;
         for (uint j = 0; j < 16; j++) {
             m_ij = max(m_ij, sS[ty][j]);
@@ -114,7 +128,7 @@ void main() {
         float l_new = l_i * alpha + l_ij;
         barrier();
 
-        // 5. Обновляем аккумулятор выхода O_i
+        // 5. Накапливаем выход O
         uint chunks = pc.headDim / 16;
         for (uint c = 0; c < chunks; c++) {
             uint d = c * 16 + tx;
@@ -130,7 +144,7 @@ void main() {
         barrier();
     }
 
-    // 6. Финальная нормализация и запись O и L
+    // 6. Финальная нормализация
     if (qRow < pc.qSeqLen) {
         float invL = (l_i > 0.0) ? (1.0 / l_i) : 0.0;
         uint chunks = pc.headDim / 16;

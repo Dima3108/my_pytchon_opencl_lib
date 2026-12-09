@@ -3,84 +3,88 @@
   "WorkspaceRootPath": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{D9F37BC4-8C3B-44EC-AF75-E667C1CC9D62}|VulkanTest\\VulkanTest.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\vulkantest\\program3.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{D9F37BC4-8C3B-44EC-AF75-E667C1CC9D62}|VulkanTest\\VulkanTest.csproj|solutionrelative:vulkantest\\program3.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{488E25DB-9603-4F12-84DA-E8E5072B10F4}|TrainImageToText\\TrainImageToText.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\trainimagetotext\\multimodaltrainer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{488E25DB-9603-4F12-84DA-E8E5072B10F4}|TrainImageToText\\TrainImageToText.csproj|solutionrelative:trainimagetotext\\multimodaltrainer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{488E25DB-9603-4F12-84DA-E8E5072B10F4}|TrainImageToText\\TrainImageToText.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\trainimagetotext\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{488E25DB-9603-4F12-84DA-E8E5072B10F4}|TrainImageToText\\TrainImageToText.csproj|solutionrelative:trainimagetotext\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{344AA5D6-F806-415A-80C7-FB5AB45D3DD9}|DatasetBuilder\\DatasetBuilder.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\datasetbuilder\\faza2.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{344AA5D6-F806-415A-80C7-FB5AB45D3DD9}|DatasetBuilder\\DatasetBuilder.csproj|solutionrelative:datasetbuilder\\faza2.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{344AA5D6-F806-415A-80C7-FB5AB45D3DD9}|DatasetBuilder\\DatasetBuilder.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\datasetbuilder\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{344AA5D6-F806-415A-80C7-FB5AB45D3DD9}|DatasetBuilder\\DatasetBuilder.csproj|solutionrelative:datasetbuilder\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{F2F8FCC3-E75F-4EDD-89EA-0BE1CEA7A6B1}|HybridSeedTokenizerTest\\HybridSeedTokenizerTest.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\hybridseedtokenizertest\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{F2F8FCC3-E75F-4EDD-89EA-0BE1CEA7A6B1}|HybridSeedTokenizerTest\\HybridSeedTokenizerTest.csproj|solutionrelative:hybridseedtokenizertest\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\io\\hybridseedtokenizer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\io\\hybridseedtokenizer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{377CAF79-76BF-4C53-83CE-8D99EA82C183}|ImageInferenceValidator\\ImageInferenceValidator.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\imageinferencevalidator\\program2.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{377CAF79-76BF-4C53-83CE-8D99EA82C183}|ImageInferenceValidator\\ImageInferenceValidator.csproj|solutionrelative:imageinferencevalidator\\program2.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\io\\custombpetokenizer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\io\\custombpetokenizer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{377CAF79-76BF-4C53-83CE-8D99EA82C183}|ImageInferenceValidator\\ImageInferenceValidator.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\imageinferencevalidator\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{377CAF79-76BF-4C53-83CE-8D99EA82C183}|ImageInferenceValidator\\ImageInferenceValidator.csproj|solutionrelative:imageinferencevalidator\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\monarchlinear.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\nn\\monarchlinear.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\multiheadattention.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\nn\\multiheadattention.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\compiler\\nnvkglob.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\compiler\\nnvkglob.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\autograd\\operations.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\autograd\\operations.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\rwkv5block.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\nn\\rwkv5block.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\vulkan_kernels\\rwkv5_wkv.slang||{8B382828-6202-11D1-8870-0000F87579D2}",
-      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\vulkan_kernels\\rwkv5_wkv.slang||{8B382828-6202-11D1-8870-0000F87579D2}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\vulkan_kernels\\rwkv_token_shift.slang||{8B382828-6202-11D1-8870-0000F87579D2}",
-      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\vulkan_kernels\\rwkv_token_shift.slang||{8B382828-6202-11D1-8870-0000F87579D2}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\kvcache.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\nn\\kvcache.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\vulkan_kernels\\kv_cache_update.slang||{8B382828-6202-11D1-8870-0000F87579D2}",
-      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\vulkan_kernels\\kv_cache_update.slang||{8B382828-6202-11D1-8870-0000F87579D2}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\transformerlm.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\nn\\transformerlm.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\io\\safetensorsserializer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\io\\safetensorsserializer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\linear.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\nn\\linear.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\core\\virtualdevice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\core\\virtualdevice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\core\\hostsender.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\core\\hostsender.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\core\\tensor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\core\\tensor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\core\\autograd.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\core\\autograd.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\modelinputlayer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\nn\\modelinputlayer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{D9F37BC4-8C3B-44EC-AF75-E667C1CC9D62}|VulkanTest\\VulkanTest.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\vulkantest\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{D9F37BC4-8C3B-44EC-AF75-E667C1CC9D62}|VulkanTest\\VulkanTest.csproj|solutionrelative:vulkantest\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{391C592E-C414-4E55-803B-934A333041A5}|TestLSTMRealTrain\\TestLSTMRealTrain.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\testlstmrealtrain\\streamdataloader.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{391C592E-C414-4E55-803B-934A333041A5}|TestLSTMRealTrain\\TestLSTMRealTrain.csproj|solutionrelative:testlstmrealtrain\\streamdataloader.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\vulkan_kernels\\monarch_linear.slang||{8B382828-6202-11D1-8870-0000F87579D2}",
+      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\vulkan_kernels\\monarch_linear.slang||{8B382828-6202-11D1-8870-0000F87579D2}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{F61D2565-0EF3-67F1-D4EA-C2E6E5B22617}|cstorchcl\\cstorchcl.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchcl\\core\\gradientstorage.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{F61D2565-0EF3-67F1-D4EA-C2E6E5B22617}|cstorchcl\\cstorchcl.csproj|solutionrelative:cstorchcl\\core\\gradientstorage.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\core\\virtualdevice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\core\\virtualdevice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{3AC6148E-B403-4601-A928-FFDCC5ACF070}|WkvCpuBenchmark\\WkvCpuBenchmark.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\wkvcpubenchmark\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{3AC6148E-B403-4601-A928-FFDCC5ACF070}|WkvCpuBenchmark\\WkvCpuBenchmark.csproj|solutionrelative:wkvcpubenchmark\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\io\\imagepatchextractor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\io\\imagepatchextractor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{06C9370B-599D-4ED6-9AC7-2764CB1FB1C0}|TrainLinearLM\\TrainLinearLM.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\trainlinearlm\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{06C9370B-599D-4ED6-9AC7-2764CB1FB1C0}|TrainLinearLM\\TrainLinearLM.csproj|solutionrelative:trainlinearlm\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\visionprojector.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\nn\\visionprojector.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\linearlanguagemodel.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\nn\\linearlanguagemodel.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\core\\tensor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\core\\tensor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|c:\\users\\\u0434\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\linearmemoryblock.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{37222901-5C2A-44A6-845F-7DA9EF28552C}|cstorchvulkan\\cstorchvulkan.csproj|solutionrelative:cstorchvulkan\\nn\\linearmemoryblock.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     }
   ],
   "DocumentGroupContainers": [
@@ -90,262 +94,271 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 13,
+          "SelectedChildIndex": 0,
           "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "MultimodalTrainer.cs",
+              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\TrainImageToText\\MultimodalTrainer.cs",
+              "RelativeDocumentMoniker": "TrainImageToText\\MultimodalTrainer.cs",
+              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\TrainImageToText\\MultimodalTrainer.cs",
+              "RelativeToolTip": "TrainImageToText\\MultimodalTrainer.cs",
+              "ViewState": "AgIAAMYAAAAAAAAAAAAswNAAAAA0AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-09T09:45:13.932Z",
+              "EditorCaption": ""
+            },
             {
               "$type": "Bookmark",
               "Name": "ST:2:0:{34c7837f-3b3a-449c-bdf0-bdad86cbaf4a}"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "MultiHeadAttention.cs",
-              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\MultiHeadAttention.cs",
-              "RelativeDocumentMoniker": "cstorchvulkan\\nn\\MultiHeadAttention.cs",
-              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\MultiHeadAttention.cs",
-              "RelativeToolTip": "cstorchvulkan\\nn\\MultiHeadAttention.cs",
-              "ViewState": "AgIAAEAAAAAAAAAAAIA+wFIAAABXAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-30T19:34:57.465Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
               "DocumentIndex": 4,
-              "Title": "Rwkv5Block.cs",
-              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\Rwkv5Block.cs",
-              "RelativeDocumentMoniker": "cstorchvulkan\\nn\\Rwkv5Block.cs",
-              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\Rwkv5Block.cs",
-              "RelativeToolTip": "cstorchvulkan\\nn\\Rwkv5Block.cs",
-              "ViewState": "AgIAAHsAAAAAAAAAAAApwIwAAAAZAAAAAAAAAA==",
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\HybridSeedTokenizerTest\\Program.cs",
+              "RelativeDocumentMoniker": "HybridSeedTokenizerTest\\Program.cs",
+              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\HybridSeedTokenizerTest\\Program.cs",
+              "RelativeToolTip": "HybridSeedTokenizerTest\\Program.cs",
+              "ViewState": "AgIAADUAAAAAAAAAAAAIwEEAAAA5AAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-30T19:23:19.074Z",
+              "WhenOpened": "2026-12-09T10:27:47.543Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
               "DocumentIndex": 5,
-              "Title": "rwkv5_wkv.slang",
-              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\vulkan_kernels\\rwkv5_wkv.slang",
-              "RelativeDocumentMoniker": "cstorchvulkan\\vulkan_kernels\\rwkv5_wkv.slang",
-              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\vulkan_kernels\\rwkv5_wkv.slang",
-              "RelativeToolTip": "cstorchvulkan\\vulkan_kernels\\rwkv5_wkv.slang",
-              "ViewState": "AgIAAKwAAAAAAAAAAABAwM8AAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001001|",
-              "WhenOpened": "2026-11-30T18:40:53.751Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 6,
-              "Title": "rwkv_token_shift.slang",
-              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\vulkan_kernels\\rwkv_token_shift.slang",
-              "RelativeDocumentMoniker": "cstorchvulkan\\vulkan_kernels\\rwkv_token_shift.slang",
-              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\vulkan_kernels\\rwkv_token_shift.slang",
-              "RelativeToolTip": "cstorchvulkan\\vulkan_kernels\\rwkv_token_shift.slang",
-              "ViewState": "AgIAADQAAAAAAAAAAABAwFcAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001001|",
-              "WhenOpened": "2026-11-30T18:39:49.513Z",
+              "Title": "HybridSeedTokenizer.cs",
+              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\io\\HybridSeedTokenizer.cs",
+              "RelativeDocumentMoniker": "cstorchvulkan\\io\\HybridSeedTokenizer.cs",
+              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\io\\HybridSeedTokenizer.cs",
+              "RelativeToolTip": "cstorchvulkan\\io\\HybridSeedTokenizer.cs",
+              "ViewState": "AgIAAK0BAAAAAAAAAAAkwM4BAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-09T10:20:01.673Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
               "DocumentIndex": 7,
-              "Title": "KVCache.cs",
-              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\KVCache.cs",
-              "RelativeDocumentMoniker": "cstorchvulkan\\nn\\KVCache.cs",
-              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\KVCache.cs",
-              "RelativeToolTip": "cstorchvulkan\\nn\\KVCache.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAA==",
+              "Title": "CustomBPETokenizer.cs",
+              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\io\\CustomBPETokenizer.cs",
+              "RelativeDocumentMoniker": "cstorchvulkan\\io\\CustomBPETokenizer.cs",
+              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\io\\CustomBPETokenizer.cs",
+              "RelativeToolTip": "cstorchvulkan\\io\\CustomBPETokenizer.cs",
+              "ViewState": "AgIAAOMAAAAAAAAAAAAuwOkAAAAsAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-30T18:27:44.709Z",
+              "WhenOpened": "2026-12-09T09:21:07.834Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "Program2.cs",
+              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\ImageInferenceValidator\\Program2.cs",
+              "RelativeDocumentMoniker": "ImageInferenceValidator\\Program2.cs",
+              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\ImageInferenceValidator\\Program2.cs",
+              "RelativeToolTip": "ImageInferenceValidator\\Program2.cs",
+              "ViewState": "AgIAACkAAAAAAAAAAAAywGkAAAAuAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-08T17:56:12.333Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "Faza2.cs",
+              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\DatasetBuilder\\Faza2.cs",
+              "RelativeDocumentMoniker": "DatasetBuilder\\Faza2.cs",
+              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\DatasetBuilder\\Faza2.cs",
+              "RelativeToolTip": "DatasetBuilder\\Faza2.cs",
+              "ViewState": "AgIAABoAAAAAAAAAAADwvy4AAAA/AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-08T16:07:31.684Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\DatasetBuilder\\Program.cs",
+              "RelativeDocumentMoniker": "DatasetBuilder\\Program.cs",
+              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\DatasetBuilder\\Program.cs",
+              "RelativeToolTip": "DatasetBuilder\\Program.cs",
+              "ViewState": "AgIAAGoAAAAAAAAAAAAwwHMAAAB4AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-08T14:21:49.209Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
               "DocumentIndex": 8,
-              "Title": "kv_cache_update.slang",
-              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\vulkan_kernels\\kv_cache_update.slang",
-              "RelativeDocumentMoniker": "cstorchvulkan\\vulkan_kernels\\kv_cache_update.slang",
-              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\vulkan_kernels\\kv_cache_update.slang",
-              "RelativeToolTip": "cstorchvulkan\\vulkan_kernels\\kv_cache_update.slang",
-              "ViewState": "AgIAAAsAAAAAAAAAAABAwC4AAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001001|",
-              "WhenOpened": "2026-11-30T18:06:13.474Z",
-              "EditorCaption": ""
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\ImageInferenceValidator\\Program.cs",
+              "RelativeDocumentMoniker": "ImageInferenceValidator\\Program.cs",
+              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\ImageInferenceValidator\\Program.cs",
+              "RelativeToolTip": "ImageInferenceValidator\\Program.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAuwBIAAAAqAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-07T14:13:48.368Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 9,
-              "Title": "TransformerLM.cs",
-              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\TransformerLM.cs",
-              "RelativeDocumentMoniker": "cstorchvulkan\\nn\\TransformerLM.cs",
-              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\TransformerLM.cs",
-              "RelativeToolTip": "cstorchvulkan\\nn\\TransformerLM.cs",
-              "ViewState": "AgIAABEAAAAAAAAAAABFwOMAAAAAAAAAAAAAAA==",
+              "DocumentIndex": 1,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\TrainImageToText\\Program.cs",
+              "RelativeDocumentMoniker": "TrainImageToText\\Program.cs",
+              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\TrainImageToText\\Program.cs",
+              "RelativeToolTip": "TrainImageToText\\Program.cs",
+              "ViewState": "AgIAABIAAAAAAAAAAEBCwBgAAAApAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-30T18:02:24.645Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 10,
-              "Title": "SafeTensorsSerializer.cs",
-              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\io\\SafeTensorsSerializer.cs",
-              "RelativeDocumentMoniker": "cstorchvulkan\\io\\SafeTensorsSerializer.cs",
-              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\io\\SafeTensorsSerializer.cs",
-              "RelativeToolTip": "cstorchvulkan\\io\\SafeTensorsSerializer.cs",
-              "ViewState": "AgIAAAgAAAAAAAAAAAAawBcAAABAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-30T17:54:32.286Z",
+              "WhenOpened": "2026-12-06T16:01:27.691Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
               "DocumentIndex": 11,
-              "Title": "Linear.cs",
-              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\Linear.cs",
-              "RelativeDocumentMoniker": "cstorchvulkan\\nn\\Linear.cs",
-              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\Linear.cs",
-              "RelativeToolTip": "cstorchvulkan\\nn\\Linear.cs",
-              "ViewState": "AgIAAB0AAAAAAAAAAAA9wDMAAAAdAAAAAAAAAA==",
+              "Title": "ModelInputLayer.cs",
+              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\ModelInputLayer.cs",
+              "RelativeDocumentMoniker": "cstorchvulkan\\nn\\ModelInputLayer.cs",
+              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\ModelInputLayer.cs",
+              "RelativeToolTip": "cstorchvulkan\\nn\\ModelInputLayer.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-30T15:43:20.073Z"
+              "WhenOpened": "2026-12-05T13:22:30.822Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
-              "Title": "Operations.cs",
-              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\autograd\\Operations.cs",
-              "RelativeDocumentMoniker": "cstorchvulkan\\autograd\\Operations.cs",
-              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\autograd\\Operations.cs",
-              "RelativeToolTip": "cstorchvulkan\\autograd\\Operations.cs",
-              "ViewState": "AgIAAFkBAAAAAAAAAIA7wGoBAAAAAAAAAAAAAA==",
+              "DocumentIndex": 9,
+              "Title": "MonarchLinear.cs",
+              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\MonarchLinear.cs",
+              "RelativeDocumentMoniker": "cstorchvulkan\\nn\\MonarchLinear.cs",
+              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\MonarchLinear.cs",
+              "RelativeToolTip": "cstorchvulkan\\nn\\MonarchLinear.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAYAAAAWAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-29T18:04:15.101Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-12-07T11:13:41.11Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 15,
-              "Title": "AutoGrad.cs",
-              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\core\\AutoGrad.cs",
-              "RelativeDocumentMoniker": "cstorchvulkan\\core\\AutoGrad.cs",
-              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\core\\AutoGrad.cs",
-              "RelativeToolTip": "cstorchvulkan\\core\\AutoGrad.cs",
-              "ViewState": "AgIAADUAAAAAAAAAAIA8wE0AAAAmAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-29T17:28:08.488Z"
+              "DocumentIndex": 13,
+              "Title": "monarch_linear.slang",
+              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\vulkan_kernels\\monarch_linear.slang",
+              "RelativeDocumentMoniker": "cstorchvulkan\\vulkan_kernels\\monarch_linear.slang",
+              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\vulkan_kernels\\monarch_linear.slang",
+              "RelativeToolTip": "cstorchvulkan\\vulkan_kernels\\monarch_linear.slang",
+              "ViewState": "AgIAAGMAAAAAAAAAAABAwHYAAAAWAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001001|",
+              "WhenOpened": "2026-12-07T11:07:33.96Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 16,
-              "Title": "Program.cs",
-              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\VulkanTest\\Program.cs",
-              "RelativeDocumentMoniker": "VulkanTest\\Program.cs",
-              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\VulkanTest\\Program.cs",
-              "RelativeToolTip": "VulkanTest\\Program.cs",
-              "ViewState": "AgIAAAQAAAAAAAAAAAAowA8AAAAaAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-28T19:52:00.233Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "Program3.cs",
-              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\VulkanTest\\Program3.cs",
-              "RelativeDocumentMoniker": "VulkanTest\\Program3.cs",
-              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\VulkanTest\\Program3.cs*",
-              "RelativeToolTip": "VulkanTest\\Program3.cs*",
-              "ViewState": "AgIAAFcAAAAAAAAAAAA8wHQAAABoAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-30T15:01:00.875Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 12,
+              "DocumentIndex": 14,
               "Title": "VirtualDevice.cs",
               "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\core\\VirtualDevice.cs",
               "RelativeDocumentMoniker": "cstorchvulkan\\core\\VirtualDevice.cs",
               "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\core\\VirtualDevice.cs",
               "RelativeToolTip": "cstorchvulkan\\core\\VirtualDevice.cs",
-              "ViewState": "AgIAADUBAAAAAAAAAAA8wDkBAAA8AAAAAAAAAA==",
+              "ViewState": "AgIAACUCAAAAAAAAAIA8wDcCAAAQAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-30T15:44:18.965Z"
+              "WhenOpened": "2026-12-06T15:23:23.858Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "NnVkGlob.cs",
-              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\compiler\\NnVkGlob.cs",
-              "RelativeDocumentMoniker": "cstorchvulkan\\compiler\\NnVkGlob.cs",
-              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\compiler\\NnVkGlob.cs",
-              "RelativeToolTip": "cstorchvulkan\\compiler\\NnVkGlob.cs",
-              "ViewState": "AgIAAAQGAAAAAAAAAAA8wCYGAAAAAAAAAAAAAA==",
+              "DocumentIndex": 17,
+              "Title": "VisionProjector.cs",
+              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\VisionProjector.cs",
+              "RelativeDocumentMoniker": "cstorchvulkan\\nn\\VisionProjector.cs",
+              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\VisionProjector.cs",
+              "RelativeToolTip": "cstorchvulkan\\nn\\VisionProjector.cs",
+              "ViewState": "AgIAAHIAAAAAAAAAAAAcwHwAAAA0AAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-28T17:31:51.422Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-12-06T15:09:34.671Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 13,
-              "Title": "HostSender.cs",
-              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\core\\HostSender.cs",
-              "RelativeDocumentMoniker": "cstorchvulkan\\core\\HostSender.cs",
-              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\core\\HostSender.cs",
-              "RelativeToolTip": "cstorchvulkan\\core\\HostSender.cs",
-              "ViewState": "AgIAAAYAAAAAAAAAAAAAABYAAAAlAAAAAAAAAA==",
+              "DocumentIndex": 15,
+              "Title": "ImagePatchExtractor.cs",
+              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\io\\ImagePatchExtractor.cs",
+              "RelativeDocumentMoniker": "cstorchvulkan\\io\\ImagePatchExtractor.cs",
+              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\io\\ImagePatchExtractor.cs",
+              "RelativeToolTip": "cstorchvulkan\\io\\ImagePatchExtractor.cs",
+              "ViewState": "AgIAADkAAAAAAAAAAAApwEoAAAAFAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-30T15:54:13.648Z"
+              "WhenOpened": "2026-12-06T15:06:41.067Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 14,
+              "DocumentIndex": 10,
+              "Title": "MultiHeadAttention.cs",
+              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\MultiHeadAttention.cs",
+              "RelativeDocumentMoniker": "cstorchvulkan\\nn\\MultiHeadAttention.cs",
+              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\MultiHeadAttention.cs",
+              "RelativeToolTip": "cstorchvulkan\\nn\\MultiHeadAttention.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAYAAAAKAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-06T15:29:18.362Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 12,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\VulkanTest\\Program.cs",
+              "RelativeDocumentMoniker": "VulkanTest\\Program.cs",
+              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\VulkanTest\\Program.cs",
+              "RelativeToolTip": "VulkanTest\\Program.cs",
+              "ViewState": "AgIAAIoAAAAAAAAAAAAIwJcAAAAkAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-07T12:05:24.682Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 19,
               "Title": "Tensor.cs",
               "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\core\\Tensor.cs",
               "RelativeDocumentMoniker": "cstorchvulkan\\core\\Tensor.cs",
               "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\core\\Tensor.cs",
               "RelativeToolTip": "cstorchvulkan\\core\\Tensor.cs",
-              "ViewState": "AgIAAAIAAAAAAAAAAAAswBcAAAAPAAAAAAAAAA==",
+              "ViewState": "AgIAACwAAAAAAAAAAAAkwE0AAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-28T16:12:14.423Z"
+              "WhenOpened": "2026-12-06T13:46:35.165Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 17,
-              "Title": "StreamDataLoader.cs",
-              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\TestLSTMRealTrain\\StreamDataLoader.cs",
-              "RelativeDocumentMoniker": "TestLSTMRealTrain\\StreamDataLoader.cs",
-              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\TestLSTMRealTrain\\StreamDataLoader.cs",
-              "RelativeToolTip": "TestLSTMRealTrain\\StreamDataLoader.cs",
-              "ViewState": "AgIAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "DocumentIndex": 16,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\TrainLinearLM\\Program.cs",
+              "RelativeDocumentMoniker": "TrainLinearLM\\Program.cs",
+              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\TrainLinearLM\\Program.cs",
+              "RelativeToolTip": "TrainLinearLM\\Program.cs",
+              "ViewState": "AgIAAMsAAAAAAAAAAAAowN8AAACBAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-24T16:50:22.543Z"
+              "WhenOpened": "2026-12-05T15:16:46.641Z"
             },
             {
               "$type": "Document",
               "DocumentIndex": 18,
-              "Title": "GradientStorage.cs",
-              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchcl\\core\\GradientStorage.cs",
-              "RelativeDocumentMoniker": "cstorchcl\\core\\GradientStorage.cs",
-              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchcl\\core\\GradientStorage.cs",
-              "RelativeToolTip": "cstorchcl\\core\\GradientStorage.cs",
-              "ViewState": "AgIAACoAAAAAAAAAAAAYwD8AAAAkAAAAAAAAAA==",
+              "Title": "LinearLanguageModel.cs",
+              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\LinearLanguageModel.cs",
+              "RelativeDocumentMoniker": "cstorchvulkan\\nn\\LinearLanguageModel.cs",
+              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\LinearLanguageModel.cs",
+              "RelativeToolTip": "cstorchvulkan\\nn\\LinearLanguageModel.cs",
+              "ViewState": "AgIAACUAAAAAAAAAAAA9wDQAAAAhAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-24T13:27:24.73Z"
+              "WhenOpened": "2026-12-05T20:42:30.939Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 19,
-              "Title": "Program.cs",
-              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\WkvCpuBenchmark\\Program.cs",
-              "RelativeDocumentMoniker": "WkvCpuBenchmark\\Program.cs",
-              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\WkvCpuBenchmark\\Program.cs",
-              "RelativeToolTip": "WkvCpuBenchmark\\Program.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAgAAAAIAAAAAAAAAA==",
+              "DocumentIndex": 20,
+              "Title": "LinearMemoryBlock.cs",
+              "DocumentMoniker": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\LinearMemoryBlock.cs",
+              "RelativeDocumentMoniker": "cstorchvulkan\\nn\\LinearMemoryBlock.cs",
+              "ToolTip": "C:\\Users\\\u0414\u043C\u0438\u0442\u0440\u0438\u0439\\github_repo\\my_pytchon_opencl_lib\\csharp\\cstorchcl\\cstorchvulkan\\nn\\LinearMemoryBlock.cs",
+              "RelativeToolTip": "cstorchvulkan\\nn\\LinearMemoryBlock.cs",
+              "ViewState": "AgIAAFUAAAAAAAAAAAAuwDkAAAAOAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-24T13:17:16.993Z"
+              "WhenOpened": "2026-12-05T13:50:07.473Z"
             }
           ]
         }

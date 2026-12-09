@@ -142,6 +142,7 @@ namespace cstorchvk.nn
             var xk = _nn.TokenShift(norm1, TimeMixK, state?.TimeShiftPrevX, $"{_layerId}.ts_k");
             var xv = _nn.TokenShift(norm1, TimeMixV, state?.TimeShiftPrevX, $"{_layerId}.ts_v");
             var xg = _nn.TokenShift(norm1, TimeMixG, state?.TimeShiftPrevX, $"{_layerId}.ts_g");
+            if (state != null) _nn.SaveTokenShiftState(norm1, state.TimeShiftPrevX);
 
             var r = Wr.Forward(xr).View(new[] { batch, seqLen, _numHeads, _headDim });
             var k = Wk.Forward(xk).View(new[] { batch, seqLen, _numHeads, _headDim });
@@ -163,6 +164,7 @@ namespace cstorchvk.nn
 
             var cxk = _nn.TokenShift(norm2, ChannelMixK, state?.ChannelShiftPrevX, $"{_layerId}.cs_k");
             var cxr = _nn.TokenShift(norm2, ChannelMixR, state?.ChannelShiftPrevX, $"{_layerId}.cs_r");
+            if (state != null) _nn.SaveTokenShiftState(norm2, state.ChannelShiftPrevX);
 
             // Squared ReLU: ReLU(x)^2 = Mul(ReLU(x), ReLU(x)) — собирается из ваших готовых ядер!
             var kAct = _nn.ReLU(FfnWk.Forward(cxk), $"{_layerId}.cm_relu");

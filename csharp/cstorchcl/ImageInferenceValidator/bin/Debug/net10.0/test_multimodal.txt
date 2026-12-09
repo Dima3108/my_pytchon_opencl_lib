@@ -1,0 +1,6 @@
+C:\LLModels\ImageFromTestItText\мыш2.jpg
+C:\LLModels\ImageFromTestItText\ComputerMouse2.jpg
+C:\LLModels\ImageFromTestItText\gtx980.JPG
+C:\LLModels\ImageFromTestItText\cpu1851.JPG
+C:\LLModels\ImageFromTestItText\tablegpu.JPG
+C:\LLModels\ImageFromTestItText\code1.JPG

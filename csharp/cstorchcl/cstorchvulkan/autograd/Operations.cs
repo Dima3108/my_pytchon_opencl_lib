@@ -428,3 +428,303 @@ namespace cstorchvk.autograd
     }
 }
 
+namespace cstorchvk.autograd
+{
+    public class ScaledEmbeddingOp : Op
+    {
+        private readonly VirtualBuffer _tokenBuf;
+        private readonly uint _totalTokens;
+        private readonly float _scale;
+        private readonly string _layerId;
+
+        public ScaledEmbeddingOp(VirtualBuffer tokenBuf, Tensor weightTable, Tensor output, uint totalTokens, float scale, NnVkGlob engine, string layerId)
+        {
+            _tokenBuf = tokenBuf;
+            Inputs = new[] { weightTable };
+            Output = output;
+            _totalTokens = totalTokens;
+            _scale = scale;
+            Engine = engine;
+            _layerId = layerId;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            Tensor gradW = Engine.ScaledEmbeddingBackward(_tokenBuf, Inputs.First(), gradOutput, _totalTokens, _scale, _layerId);
+            return new[] { gradW };
+        }
+    }
+}
+namespace cstorchvk.autograd
+{
+    public class SoftCapOp : Op
+    {
+        private readonly float _cap;
+        private readonly string _layerId;
+
+        public SoftCapOp(Tensor x, Tensor y, float cap, NnVkGlob engine, string layerId)
+        {
+            Inputs = new[] { x };
+            Output = y;
+            _cap = cap;
+            Engine = engine;
+            _layerId = layerId;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            Tensor gradIn = Engine.LogitSoftCapBackward(Inputs.First(), gradOutput, _cap, _layerId);
+            return new[] { gradIn };
+        }
+    }
+
+    public class TiedLinearOp : Op
+    {
+        private readonly string _layerId;
+
+        public TiedLinearOp(Tensor x, Tensor embWeight, Tensor y, NnVkGlob engine, string layerId)
+        {
+            Inputs = new[] { x, embWeight };
+            Output = y;
+            Engine = engine;
+            _layerId = layerId;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            var (gradX, gradEmbW) = Engine.TiedLinearBackward(gradOutput, Inputs.First(), Inputs.Last(), _layerId);
+            return new Tensor[] { gradX!, gradEmbW! };
+        }
+    }
+}
+namespace cstorchvk.autograd
+{
+    public class LinearMemoryOp : Op
+    {
+        private readonly VirtualBuffer _initialStateBuf;
+        private readonly VirtualBuffer _stateHistory;
+        private readonly uint _dState;
+        private readonly bool _hasPrevState;
+        private readonly string _layerId;
+
+        public LinearMemoryOp(
+            Tensor x,
+            Tensor gatesFull,
+            Tensor readerC,
+            Tensor output,
+            VirtualBuffer initialStateBuf,
+            VirtualBuffer stateHistory,
+            uint dState,
+            bool hasPrevState,
+            NnVkGlob engine,
+            string layerId)
+        {
+            Inputs = new[] { x, gatesFull, readerC };
+            Output = output;
+            _initialStateBuf = initialStateBuf;
+            _stateHistory = stateHistory;
+            _dState = dState;
+            _hasPrevState = hasPrevState;
+            Engine = engine ?? throw new ArgumentNullException(nameof(engine));
+            _layerId = layerId;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            if (gradOutput == null) throw new ArgumentNullException(nameof(gradOutput));
+
+            var (gradX, gradGates, gradReader) = Engine.LinearMemoryBackward(
+                gradOutput,
+                Inputs[0], // x
+                Inputs[1], // gatesFull
+                Inputs[2], // readerC
+                _initialStateBuf,
+                _stateHistory,
+                _dState,
+                _hasPrevState,
+                _layerId);
+
+            return new[] { gradX, gradGates, gradReader };
+        }
+    }
+}
+
+public class AllGatherOp : Op
+{
+    private readonly uint _numRows;
+    private readonly uint _totalCols;
+
+    public AllGatherOp(Tensor shardedInput, Tensor fullOutput, uint numRows, uint totalCols, NnVkGlob engine)
+    {
+        Inputs = new[] { shardedInput };
+        Output = fullOutput;
+        _numRows = numRows;
+        _totalCols = totalCols;
+        Engine = engine;
+    }
+
+    public override Tensor[] Backward(Tensor gradOutput)
+    {
+        // Раскладываем и суммируем градиенты обратно по шардам исходного тензора
+        var gradSharded = new Tensor(Inputs[0].Shape, gradOutput.Device, $"{Inputs[0].TensorID}_gather_grad", requiresGrad: false);
+        Engine.AllReduceScatterColumns(gradOutput.DataBuffer, gradSharded.DataBuffer, _numRows, _totalCols);
+        return new[] { gradSharded };
+    }
+}
+namespace cstorchvk.autograd
+{
+    public class CausalConv1dOp : Op
+    {
+        private readonly string _layerId;
+
+        public CausalConv1dOp(Tensor x, Tensor weight, Tensor bias, Tensor output, NnVkGlob engine, string layerId)
+        {
+            Inputs = new[] { x, weight, bias };
+            Output = output;
+            Engine = engine ?? throw new ArgumentNullException(nameof(engine));
+            _layerId = layerId;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            if (gradOutput == null) throw new ArgumentNullException(nameof(gradOutput));
+
+            var (gradX, gradW, gradB) = Engine.CausalConv1dBackward(
+                gradOutput,
+                Inputs[0], // x
+                Inputs[1], // weight
+                Inputs[2], // bias
+                _layerId);
+
+            return new Tensor[] { gradX!, gradW!, gradB! };
+        }
+    }
+}
+namespace cstorchvk.autograd
+{
+    public class DropoutOp : Op
+    {
+        private readonly VirtualBuffer _maskBuf;
+        private readonly float _scale;
+        private readonly string _opId;
+
+        public DropoutOp(Tensor x, Tensor y, VirtualBuffer maskBuf, float scale, NnVkGlob engine, string opId)
+        {
+            Inputs = new[] { x };
+            Output = y;
+            _maskBuf = maskBuf;
+            _scale = scale;
+            Engine = engine ?? throw new ArgumentNullException(nameof(engine));
+            _opId = opId;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            if (gradOutput == null) throw new ArgumentNullException(nameof(gradOutput));
+            Tensor gradIn = Engine.DropoutBackward(gradOutput, _maskBuf, _scale, _opId);
+            return new[] { gradIn };
+        }
+    }
+}
+public class ConcatSeqOp : Op
+{
+    private readonly string _opId;
+
+    public ConcatSeqOp(Tensor visualTokens, Tensor textTokens, Tensor output, NnVkGlob engine, string opId)
+    {
+        Inputs = new[] { visualTokens, textTokens };
+        Output = output;
+        Engine = engine ?? throw new ArgumentNullException(nameof(engine));
+        _opId = opId;
+    }
+
+    public override Tensor[] Backward(Tensor gradOutput)
+    {
+        var (gVis, gTxt) = Engine.ConcatTokensBackward(gradOutput, Inputs[0], Inputs[1], _opId);
+        return new Tensor[] { gVis!, gTxt! };
+    }
+}
+// В Operations.cs (namespace cstorchvk.autograd):
+public class MonarchLinearOp : Op
+{
+    private readonly VirtualBuffer _midBuf;
+    private readonly int _bIn, _nIn, _bOut, _nOut;
+    private readonly string _layerId;
+
+    public MonarchLinearOp(
+        Tensor x, Tensor wR, Tensor wL, Tensor? bias, Tensor output,
+        VirtualBuffer midBuf, int bIn, int nIn, int bOut, int nOut,
+        NnVkGlob engine, string layerId)
+    {
+        Inputs = bias != null ? new[] { x, wR, wL, bias } : new[] { x, wR, wL };
+        Output = output;
+        _midBuf = midBuf;
+        _bIn = bIn; _nIn = nIn; _bOut = bOut; _nOut = nOut;
+        Engine = engine ?? throw new ArgumentNullException(nameof(engine));
+        _layerId = layerId;
+    }
+
+    public override Tensor[] Backward(Tensor gradOutput)
+    {
+        Tensor? bias = Inputs.Length == 4 ? Inputs[3] : null;
+        var (gX, gWR, gWL, gB) = Engine.MonarchLinearBackward(
+            gradOutput, Inputs[0], Inputs[1], Inputs[2], bias,
+            _midBuf, _bIn, _nIn, _bOut, _nOut, _layerId);
+
+        return bias != null
+            ? new Tensor[] { gX!, gWR!, gWL!, gB! }
+            : new Tensor[] { gX!, gWR!, gWL! };
+    }
+}
+
+public class BellFlashAttentionOp : Op
+{
+    private readonly VirtualBuffer _logSumExpBuf;
+    private readonly float _scale;
+    private readonly bool _isCausal;
+    private readonly float _baseC;
+    private readonly string _layerId;
+
+    public BellFlashAttentionOp(
+        Tensor q, Tensor k, Tensor v, Tensor output,
+        VirtualBuffer logSumExpBuf, float scale, bool isCausal, float baseC,
+        NnVkGlob engine, string layerId)
+    {
+        Inputs = new[] { q, k, v };
+        Output = output;
+        _logSumExpBuf = logSumExpBuf;
+        _scale = scale;
+        _isCausal = isCausal;
+        _baseC = baseC;
+        Engine = engine ?? throw new ArgumentNullException(nameof(engine));
+        _layerId = layerId;
+    }
+
+    public override Tensor[] Backward(Tensor gradOutput)
+    {
+        var (dQ, dK, dV) = Engine.BellFlashAttentionBackward(
+            gradOutput, Inputs[0], Inputs[1], Inputs[2], Output,
+            _logSumExpBuf, _scale, _isCausal, _baseC, _layerId);
+        return new Tensor[] { dQ!, dK!, dV! };
+    }
+}
+public class RepeatBatchOp : Op
+{
+    private readonly int _batchSize;
+    private readonly string _layerId;
+
+    public RepeatBatchOp(Tensor input, Tensor output, int batchSize, NnVkGlob engine, string layerId)
+    {
+        Inputs = new[] { input };
+        Output = output;
+        _batchSize = batchSize;
+        Engine = engine ?? throw new ArgumentNullException(nameof(engine));
+        _layerId = layerId;
+    }
+
+    public override Tensor[] Backward(Tensor gradOutput)
+    {
+        var gradInput = Engine.RepeatBatchBackward(gradOutput, Inputs[0], _batchSize, _layerId);
+        return new Tensor[] { gradInput };
+    }
+}

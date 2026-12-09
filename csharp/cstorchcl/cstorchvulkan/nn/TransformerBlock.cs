@@ -53,26 +53,23 @@ namespace cstorchvk.nn
             WDown = new Linear(device, nn, ffnHiddenDim, dModel, $"{layerId}.ffn.w_down");
         }
 
-        public Tensor Forward(Tensor x, uint posOffset = 0)
+        // В классе TransformerBlock:
+        public Tensor Forward(Tensor x, uint posOffset = 0, KVCache? kvCache = null, int layerIndex = 0)
         {
-            // --- Подблок 1: Pre-RMSNorm -> Multi-Head Attention -> Residual Add ---
             var norm1 = _nn.RmsNorm(x, Norm1Gamma, $"{_layerId}.rms1");
-            var attnOut = Attention.Forward(norm1, posOffset);
+            var attnOut = Attention.Forward(norm1, posOffset, kvCache, layerIndex);
             var h = _nn.Add(x, attnOut, $"{_layerId}.res1");
 
-            // --- Подблок 2: Pre-RMSNorm -> SwiGLU MLP -> Residual Add ---
             var norm2 = _nn.RmsNorm(h, Norm2Gamma, $"{_layerId}.rms2");
-
             var gate = WGate.Forward(norm2);
             var gateAct = _nn.SiLU(gate, $"{_layerId}.silu");
             var up = WUp.Forward(norm2);
 
-            // Поэлементное умножение SwiGLU (локально на каждом GPU!)
             var swiglu = _nn.Mul(gateAct, up, $"{_layerId}.swiglu_mul");
-
             var ffnOut = WDown.Forward(swiglu);
             return _nn.Add(h, ffnOut, $"{_layerId}.res2");
         }
+
 
         public IEnumerable<Tensor> Parameters()
         {

@@ -1,0 +1,109 @@
+{
+  "version": 2,
+  "dgSpecHash": "wxz3DlA7e38=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\Дмитрий\\github_repo\\my_pytchon_opencl_lib\\ImageToTextDataGenrator\\CaptchaDatasetGenerator\\CaptchaDatasetGenerator.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\Дмитрий\\.nuget\\packages\\sixlabors.fonts\\2.0.4\\sixlabors.fonts.2.0.4.nupkg.sha512",
+    "C:\\Users\\Дмитрий\\.nuget\\packages\\sixlabors.imagesharp\\3.1.5\\sixlabors.imagesharp.3.1.5.nupkg.sha512",
+    "C:\\Users\\Дмитрий\\.nuget\\packages\\sixlabors.imagesharp.drawing\\2.1.4\\sixlabors.imagesharp.drawing.2.1.4.nupkg.sha512"
+  ],
+  "logs": [
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "У пакета \"SixLabors.ImageSharp\" 3.1.5 есть известная уязвимость https://github.com/advisories/GHSA-2cmq-823j-5qj8 (уровень серьезности: высокий уровень)",
+      "projectPath": "C:\\Users\\Дмитрий\\github_repo\\my_pytchon_opencl_lib\\ImageToTextDataGenrator\\CaptchaDatasetGenerator\\CaptchaDatasetGenerator.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\Дмитрий\\github_repo\\my_pytchon_opencl_lib\\ImageToTextDataGenrator\\CaptchaDatasetGenerator\\CaptchaDatasetGenerator.csproj",
+      "libraryId": "SixLabors.ImageSharp",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1902",
+      "level": "Warning",
+      "message": "У пакета \"SixLabors.ImageSharp\" 3.1.5 есть известная уязвимость https://github.com/advisories/GHSA-gwg2-r3hj-4w44 (уровень серьезности: средний уровень)",
+      "projectPath": "C:\\Users\\Дмитрий\\github_repo\\my_pytchon_opencl_lib\\ImageToTextDataGenrator\\CaptchaDatasetGenerator\\CaptchaDatasetGenerator.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\Дмитрий\\github_repo\\my_pytchon_opencl_lib\\ImageToTextDataGenrator\\CaptchaDatasetGenerator\\CaptchaDatasetGenerator.csproj",
+      "libraryId": "SixLabors.ImageSharp",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "У пакета \"SixLabors.ImageSharp\" 3.1.5 есть известная уязвимость https://github.com/advisories/GHSA-j3p4-wp97-rph4 (уровень серьезности: высокий уровень)",
+      "projectPath": "C:\\Users\\Дмитрий\\github_repo\\my_pytchon_opencl_lib\\ImageToTextDataGenrator\\CaptchaDatasetGenerator\\CaptchaDatasetGenerator.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\Дмитрий\\github_repo\\my_pytchon_opencl_lib\\ImageToTextDataGenrator\\CaptchaDatasetGenerator\\CaptchaDatasetGenerator.csproj",
+      "libraryId": "SixLabors.ImageSharp",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "У пакета \"SixLabors.ImageSharp\" 3.1.5 есть известная уязвимость https://github.com/advisories/GHSA-j9gm-c75j-xc9q (уровень серьезности: высокий уровень)",
+      "projectPath": "C:\\Users\\Дмитрий\\github_repo\\my_pytchon_opencl_lib\\ImageToTextDataGenrator\\CaptchaDatasetGenerator\\CaptchaDatasetGenerator.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\Дмитрий\\github_repo\\my_pytchon_opencl_lib\\ImageToTextDataGenrator\\CaptchaDatasetGenerator\\CaptchaDatasetGenerator.csproj",
+      "libraryId": "SixLabors.ImageSharp",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "У пакета \"SixLabors.ImageSharp\" 3.1.5 есть известная уязвимость https://github.com/advisories/GHSA-jjfr-hcj7-qf5w (уровень серьезности: высокий уровень)",
+      "projectPath": "C:\\Users\\Дмитрий\\github_repo\\my_pytchon_opencl_lib\\ImageToTextDataGenrator\\CaptchaDatasetGenerator\\CaptchaDatasetGenerator.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\Дмитрий\\github_repo\\my_pytchon_opencl_lib\\ImageToTextDataGenrator\\CaptchaDatasetGenerator\\CaptchaDatasetGenerator.csproj",
+      "libraryId": "SixLabors.ImageSharp",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1902",
+      "level": "Warning",
+      "message": "У пакета \"SixLabors.ImageSharp\" 3.1.5 есть известная уязвимость https://github.com/advisories/GHSA-rxmq-m78w-7wmc (уровень серьезности: средний уровень)",
+      "projectPath": "C:\\Users\\Дмитрий\\github_repo\\my_pytchon_opencl_lib\\ImageToTextDataGenrator\\CaptchaDatasetGenerator\\CaptchaDatasetGenerator.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\Дмитрий\\github_repo\\my_pytchon_opencl_lib\\ImageToTextDataGenrator\\CaptchaDatasetGenerator\\CaptchaDatasetGenerator.csproj",
+      "libraryId": "SixLabors.ImageSharp",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "У пакета \"SixLabors.ImageSharp\" 3.1.5 есть известная уязвимость https://github.com/advisories/GHSA-v76p-62qx-wwq2 (уровень серьезности: высокий уровень)",
+      "projectPath": "C:\\Users\\Дмитрий\\github_repo\\my_pytchon_opencl_lib\\ImageToTextDataGenrator\\CaptchaDatasetGenerator\\CaptchaDatasetGenerator.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\Дмитрий\\github_repo\\my_pytchon_opencl_lib\\ImageToTextDataGenrator\\CaptchaDatasetGenerator\\CaptchaDatasetGenerator.csproj",
+      "libraryId": "SixLabors.ImageSharp",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1902",
+      "level": "Warning",
+      "message": "У пакета \"SixLabors.ImageSharp\" 3.1.5 есть известная уязвимость https://github.com/advisories/GHSA-wmxv-xphr-5c9g (уровень серьезности: средний уровень)",
+      "projectPath": "C:\\Users\\Дмитрий\\github_repo\\my_pytchon_opencl_lib\\ImageToTextDataGenrator\\CaptchaDatasetGenerator\\CaptchaDatasetGenerator.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\Дмитрий\\github_repo\\my_pytchon_opencl_lib\\ImageToTextDataGenrator\\CaptchaDatasetGenerator\\CaptchaDatasetGenerator.csproj",
+      "libraryId": "SixLabors.ImageSharp",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    }
+  ]
+}

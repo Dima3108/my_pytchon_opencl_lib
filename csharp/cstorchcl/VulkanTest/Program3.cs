@@ -81,7 +81,7 @@ namespace VulkanTest
                     var logits = lmHead.Forward(hNorm);
 
                     // Вычисляем CrossEntropyLoss
-                    using var loss = nn.CrossEntropyLoss(logits, Y_1, "rwkv_ce_loss");
+                    using var loss = nn.CrossEntropyLoss(logits, Y_1,layerId: "rwkv_ce_loss");
                     float lossVal = HostReturner.ToCpu(loss).First();
 
                     // Backward pass (включая рекуррентный откат матричного состояния WKV-5) и шаг AdamW
@@ -179,7 +179,7 @@ namespace VulkanTest
                 Console.WriteLine($"Желаемый отклик Y_1 (Target):  [{string.Join(", ", Y_1)}]\n");
 
                 // 5. Цикл обучения (40 шагов)
-                int epochs = 40;
+                int epochs = 80;
                 var timer = Stopwatch.StartNew();
                 for (int step = 1; step <= epochs; step++)
                 {
@@ -200,7 +200,7 @@ namespace VulkanTest
 
 
                     // Вычисляем CrossEntropyLoss
-                    using var loss = nn.CrossEntropyLoss(logits, Y_1, "ce_loss");
+                    using var loss = nn.CrossEntropyLoss(logits, Y_1,layerId: "ce_loss");
                     float lossVal = HostReturner.ToCpu(loss).First();
 
                     // Backward pass и обновление весов
@@ -273,6 +273,101 @@ namespace VulkanTest
             });
 
             return predicted;
+        }
+    }
+}
+
+
+namespace cstorchvk.examples
+{
+    public static unsafe class MonarchLinearTest
+    {
+        public static void Run()
+        {
+            Console.WriteLine("=== Тест обучаемости универсального прямоугольного MonarchLinear (FP16) ===");
+
+            using var vk = Vk.GetApi();
+            var appInfo = new ApplicationInfo { SType = StructureType.ApplicationInfo, ApiVersion = Vk.Version12 };
+            var createInfo = new InstanceCreateInfo { SType = StructureType.InstanceCreateInfo, PApplicationInfo = &appInfo };
+            if (vk.CreateInstance(&createInfo, null, out var instance) != Result.Success)
+                throw new Exception("Ошибка Vulkan Instance.");
+
+            try
+            {
+                var devices = VulkanDeviceDiscovery.GetSupportedDevices(vk, instance);
+                using var vDevice = new VirtualDevice(vk, devices, DataType.Float32);
+                string kernelsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "vulkan_kernels");
+                var nn = new NnVkGlob(vDevice, kernelsDir);
+
+                int batch = 4;
+                int seqLen = 16;
+                int inFeatures = 300;   // 15 x 20
+                int outFeatures = 120;  // 10 x 12
+
+                using var layer = new MonarchLinear(vDevice, nn, inFeatures, outFeatures, hasBias: true, layerId: "test_monarch");
+                Console.WriteLine($"Разложение: {inFeatures} ({layer.Bin}x{layer.Nin}) -> {outFeatures} ({layer.Bout}x{layer.Nout}) | " +
+                                  $"Параметров: {layer.Parameters().Sum(p => p.Size)} (вместо {inFeatures * outFeatures + outFeatures})");
+
+                // Генерируем фиксированный вход X и целевой выход Y_target
+                var rng = new Random(42);
+                float[] hostX = Enumerable.Range(0, batch * seqLen * inFeatures)
+                    .Select(_ => (float)(rng.NextDouble() * 2.0 - 1.0))
+                    .ToArray();
+
+                // Целевой сигнал: простая нелинейная комбинация входа
+                float[] hostTarget = new float[batch * seqLen * outFeatures];
+                for (int t = 0; t < batch * seqLen; t++)
+                {
+                    for (int o = 0; o < outFeatures; o++)
+                    {
+                        hostTarget[t * outFeatures + o] =
+                            0.5f * hostX[t * inFeatures + (o % inFeatures)] -
+                            0.3f * hostX[t * inFeatures + ((o * 3 + 7) % inFeatures)] + 0.25f;
+                    }
+                }
+
+                var x = new Tensor(hostX, new[] { batch, seqLen, inFeatures }, vDevice, "test_x", requiresGrad: true);
+                var yTarget = new Tensor(hostTarget, new[] { batch, seqLen, outFeatures }, vDevice, "test_target", requiresGrad: false);
+
+                var optimizer = new AdamW(vDevice, nn, layer.Parameters(), lr: 5e-3f, weightDecay: 0.01f, eps: 1e-4f);
+
+                for (int step = 1; step <= 150; step++)
+                {
+                    optimizer.ZeroGrad();
+                    x.Grad = null;
+
+                    var yPred = layer.Forward(x);
+
+                    // Считаем MSE Loss = mean((yPred - yTarget)^2)
+                    /*var diff = nn.Sub(yPred, yTarget, $"diff_{step}");
+                    var sq = nn.Mul(diff, diff, $"sq_{step}");
+                    var loss = nn.Mean(sq, $"loss_{step}");*/
+                    var loss = nn.MseLoss(yPred, yTarget);
+
+                    float lossVal = HostReturner.ToCpu(loss).First();
+                    AutoGrad.Backward(loss, nn);
+
+                    if (step%50==0)
+                    {
+                        float gWR = HostReturner.ToCpu(layer.WeightR.Grad!).Max(MathF.Abs);
+                        float gWL = HostReturner.ToCpu(layer.WeightL.Grad!).Max(MathF.Abs);
+                        float gB = HostReturner.ToCpu(layer.Bias!.Grad!).Max(MathF.Abs);
+                        float gX = HostReturner.ToCpu(x.Grad!).Max(MathF.Abs);
+                        Console.WriteLine($"[Градиенты Шаг {step}] max|dWR|={gWR:E3}, max|dWL|={gWL:E3}, max|dBias|={gB:E3}, max|dX|={gX:E3}");
+                    }
+
+                    optimizer.Step();
+
+                    if (step == 1 || step % 30 == 0)
+                        Console.WriteLine($"Шаг {step,3}/150 | MSE Loss: {lossVal:F6}");
+                }
+
+                Console.WriteLine("=== Тест MonarchLinear завершён! ===");
+            }
+            finally
+            {
+                vk.DestroyInstance(instance, null);
+            }
         }
     }
 }

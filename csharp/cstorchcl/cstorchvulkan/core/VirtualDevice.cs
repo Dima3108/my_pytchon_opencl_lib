@@ -632,6 +632,63 @@ _vk.FreeMemory(_logicalDevices[i], vBuffer.DeviceMemories[i], null);
             _sharedBufferCache[bufferId] = shared;
             return shared;
         }
+        public void CopyBuffer(VirtualBuffer src, VirtualBuffer dst)
+        {
+            for (int i = 0; i < DeviceCount; i++)
+            {
+                long bytes = src.ShardSizesBytes[i];
+                if (bytes <= 0) continue;
+                ExecuteSingleTimeCopy(i, src.DeviceBuffers[i], dst.DeviceBuffers[i], bytes);
+            }
+        }
+        public unsafe void CopyBufferSlice(
+            VirtualBuffer src, long srcOffsetBytes,
+            VirtualBuffer dst, long dstOffsetBytes,
+            long sizeBytes, int deviceIndex)
+        {
+            if (sizeBytes <= 0) return;
+
+            var dev = _logicalDevices[deviceIndex];
+            var cmdPool = _commandPools[deviceIndex];
+            var queue = _computeQueues[deviceIndex];
+
+            var allocInfo = new CommandBufferAllocateInfo
+            {
+                SType = StructureType.CommandBufferAllocateInfo,
+                CommandPool = cmdPool,
+                Level = CommandBufferLevel.Primary,
+                CommandBufferCount = 1
+            };
+
+            _vk.AllocateCommandBuffers(dev, &allocInfo, out var cmd);
+            var beginInfo = new CommandBufferBeginInfo
+            {
+                SType = StructureType.CommandBufferBeginInfo,
+                Flags = CommandBufferUsageFlags.OneTimeSubmitBit
+            };
+
+            _vk.BeginCommandBuffer(cmd, &beginInfo);
+            var region = new BufferCopy
+            {
+                SrcOffset = (ulong)srcOffsetBytes,
+                DstOffset = (ulong)dstOffsetBytes,
+                Size = (ulong)sizeBytes
+            };
+            _vk.CmdCopyBuffer(cmd, src.DeviceBuffers[deviceIndex], dst.DeviceBuffers[deviceIndex], 1, &region);
+            _vk.EndCommandBuffer(cmd);
+
+            var submitInfo = new SubmitInfo
+            {
+                SType = StructureType.SubmitInfo,
+                CommandBufferCount = 1,
+                PCommandBuffers = &cmd
+            };
+
+            _vk.QueueSubmit(queue, 1, &submitInfo, default);
+            _vk.QueueWaitIdle(queue);
+            _vk.FreeCommandBuffers(dev, cmdPool, 1, &cmd);
+        }
+
 
         public Vk VkApi => _vk; 
         public Device[] LogicalDevices => _logicalDevices;

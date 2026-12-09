@@ -34,38 +34,56 @@ namespace cstorchvk.core
             RequiresGrad = requiresGrad;
         }
 
-        // Конструктор для Float32 массива
+        // Конструктор для Float32 массива (автоматически конвертирует в Half, если Device в FP16)
         public Tensor(float[] data, int[] shape, VirtualDevice device, string tensorId, bool requiresGrad = false)
             : this(shape, device, tensorId, requiresGrad)
         {
             if (data.Length != Size)
                 throw new ArgumentException($"Ожидалось элементов: {Size}, получено: {data.Length}.");
 
-            fixed (float* pData = data)
+            if (device.DefaultDataType == DataType.Float32)
             {
-                Device.CreateFloatBuffer(TensorID, Size, MemoryAccess.HostVisible, (IntPtr)pData);
+                fixed (float* pData = data)
+                    Device.CreateFloatBuffer(TensorID, Size, MemoryAccess.HostVisible, (IntPtr)pData);
+            }
+            else
+            {
+                Half[] halfData = new Half[data.Length];
+                for (int i = 0; i < data.Length; i++) halfData[i] = (Half)data[i];
+                fixed (Half* pData = halfData)
+                    Device.CreateFloatBuffer(TensorID, Size, MemoryAccess.HostVisible, (IntPtr)pData);
             }
         }
 
-        // Конструктор для Float16 (C# Half) массива
+        // Конструктор для Float16 (C# Half) массива (автоматически конвертирует в float, если Device в FP32)
         public Tensor(Half[] data, int[] shape, VirtualDevice device, string tensorId, bool requiresGrad = false)
             : this(shape, device, tensorId, requiresGrad)
         {
             if (data.Length != Size)
                 throw new ArgumentException($"Ожидалось элементов: {Size}, получено: {data.Length}.");
 
-            fixed (Half* pData = data)
+            if (device.DefaultDataType == DataType.Float16)
             {
-                Device.CreateFloatBuffer(TensorID, Size, MemoryAccess.HostVisible, (IntPtr)pData);
+                fixed (Half* pData = data)
+                    Device.CreateFloatBuffer(TensorID, Size, MemoryAccess.HostVisible, (IntPtr)pData);
+            }
+            else
+            {
+                float[] floatData = new float[data.Length];
+                for (int i = 0; i < data.Length; i++) floatData[i] = (float)data[i];
+                fixed (float* pData = floatData)
+                    Device.CreateFloatBuffer(TensorID, Size, MemoryAccess.HostVisible, (IntPtr)pData);
             }
         }
+
 
         public void InitGradient()
         {
             if (!RequiresGrad || Grad != null) return;
             Grad = new Tensor(Shape, Device, TensorID + "_grad", requiresGrad: false);
-            // Здесь потребуется вызов vkCmdFillBuffer для обнуления всех шардов Grad.DataBuffer
+            Device.FillZero(Grad.DataBuffer);
         }
+
 
         public void ReShape(int[] newShape)
         {

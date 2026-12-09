@@ -85,3 +85,21 @@ void token_shift_backward(
 
     gradX[idx] = ScalarType(gx);
 }
+// Сохраняет последний токен последовательности x[b, seqLen - 1, c] в prevStateX[b, c]
+[shader("compute")]
+[numthreads(256, 1, 1)]
+void token_shift_save_last(
+    uint3 tid : SV_DispatchThreadID,
+    StructuredBuffer<ScalarType> x,           // [Batch, SeqLen, shardDim]
+    RWStructuredBuffer<ScalarType> prevStateX)// [Batch, shardDim]
+{
+    uint idx = tid.x;
+    uint total = pc.batch * pc.shardDim;
+    if (idx >= total) return;
+
+    uint c = idx % pc.shardDim;
+    uint b = idx / pc.shardDim;
+
+    uint lastTokenOffset = ((b * pc.seqLen + (pc.seqLen - 1)) * pc.shardDim) + c;
+    prevStateX[idx] = x[lastTokenOffset];
+}
