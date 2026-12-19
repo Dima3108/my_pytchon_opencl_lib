@@ -342,8 +342,8 @@ namespace cstorchvk.examples
                     /*var diff = nn.Sub(yPred, yTarget, $"diff_{step}");
                     var sq = nn.Mul(diff, diff, $"sq_{step}");
                     var loss = nn.Mean(sq, $"loss_{step}");*/
-                    var loss = nn.MseLoss(yPred, yTarget);
-
+                     var loss = nn.MseLoss(yPred, yTarget);
+                   // var loss = nn.CrossEntropyLoss(yPred, hostTarget);
                     float lossVal = HostReturner.ToCpu(loss).First();
                     AutoGrad.Backward(loss, nn);
 

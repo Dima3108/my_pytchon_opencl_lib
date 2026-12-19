@@ -34,9 +34,9 @@ namespace DatasetBuilder
 
         static void Main()
         {
-            // ProgramFaza2.MainFaza2();
-            Task.Run(async () => await ProgramFaza2.MainFaza2(null)).Wait();
-           return;
+             ProgramFaza2.MainFaza2(null);
+            //Task.Run(async () => await ProgramFaza2.MainFaza2(null)).Wait();
+          return;
             string rootDir = @"C:\LLModels\ImageToTextDatasets";
             string captchaDir = Path.Combine(rootDir, "captcha_10k");
             string realHtmlDir = Path.Combine(rootDir, "real_html");
@@ -51,8 +51,8 @@ namespace DatasetBuilder
             string flickr30Jsonl = Path.Combine(outManifestDir, "flickr30k.jsonl");
             string syntheticJsonl = Path.Combine(outManifestDir, "synthetic.jsonl");
 
-            string corpusTxtPath = Path.Combine(outManifestDir, "bpe_corpus.txt");
-            string bpeJsonPath = Path.Combine(outManifestDir, "multimodal_bpe.json");
+            string corpusTxtPath = Path.Combine(outManifestDir, "HYBSPEED_corpus.txt");
+            string bpeJsonPath = Path.Combine(outManifestDir, "multimodal_HYBSPEED.json");
 
             var sw = Stopwatch.StartNew();
             var allTextsForCorpus = new List<string>();
@@ -77,26 +77,47 @@ namespace DatasetBuilder
             for (; t < inpNames.Length; t++)
             {
                 Console.WriteLine($"{t+1}. Сканирование директории {inpNames[t]} ...");
-                var records = ScanFolderWithTxtAndOtxt(inpNames[t]);
-                SaveJsonl(outNames[t], records);
-                allTextsForCorpus.AddRange(records.Select(r => r.ResponseText));
-                Console.WriteLine($"   Сохранено записей в {Path.GetFileName(outNames[t])}: {records.Count}");
+  var records = ScanFolderWithTxtAndOtxt(inpNames[t]);
+allTextsForCorpus.AddRange(records.Select(r => r.ResponseText));
+                if (!File.Exists(Path.GetFileName(outNames[t])))
+                {
+                  
+                    SaveJsonl(outNames[t], records);
+                    
+                    Console.WriteLine($"   Сохранено записей в {Path.GetFileName(outNames[t])}: {records.Count}");
+                }
+            }
+            string[] InpNamesCustom = { "table_vqa", "charts_vqa", "chat_translation" };
+            foreach(string name in InpNamesCustom)
+            {
+                string out_name_ = Path.Combine(outManifestDir, name+".jsonl");
+   var records = ScanFolderWithTxtAndOtxtCustomLabel(Path.Combine(rootDir, name), "user");
+  allTextsForCorpus.AddRange(records.Select(r => r.ResponseText));
+                if (!File.Exists(out_name_))
+                {
+
+                    SaveJsonl(out_name_, records);
+                    Console.WriteLine($"   Сохранено записей в {Path.GetFileName(out_name_)}: {records.Count}");
+                }
             }
             t += 1;
             // 3. Обработка flickr30k-images (все записи из CSV -> caption)
             Console.WriteLine($"{t++}. Сканирование директории flickr30k-images...");
             var flickrRecords = LoadFlickr30kToRecords(flickr30Dir);
-            SaveJsonl(flickr30Jsonl, flickrRecords);
+           
             allTextsForCorpus.AddRange(flickrRecords.Select(r => r.ResponseText));
-            Console.WriteLine($"   Сохранено записей в {Path.GetFileName(flickr30Jsonl)}: {flickrRecords.Count}");
-
+            if (!File.Exists(Path.GetFileName(flickr30Jsonl)))
+            {
+                SaveJsonl(flickr30Jsonl, flickrRecords);
+                Console.WriteLine($"   Сохранено записей в {Path.GetFileName(flickr30Jsonl)}: {flickrRecords.Count}");
+            }
             // 4. Сохраняем общий текстовый корпус bpe_corpus.txt
             Console.WriteLine($"\n{t++}. Формирование общего текстового корпуса для BPE...");
             File.WriteAllLines(corpusTxtPath, allTextsForCorpus, Encoding.UTF8);
             string fullCorpusText = string.Join("\n", allTextsForCorpus);
             Console.WriteLine($"   Записано строк: {allTextsForCorpus.Count} ({new FileInfo(corpusTxtPath).Length / 1024.0 / 1024.0:F2} МБ)");
 
-            int TOP_N = 80;
+            int TOP_N = 190;
             // 5. Отбор топ-150 русских и топ-150 английских слов по всем директориям
             Console.WriteLine($"\n{t++}. Поиск топ-{TOP_N} русских и топ-{TOP_N} английских слов...");
             var topRuWords = ExtractTopWordsByRegex(fullCorpusText, @"[а-яё\-]{2,}", topN: TOP_N);
@@ -106,19 +127,32 @@ namespace DatasetBuilder
             Console.WriteLine($"   Топ-10 EN: {string.Join(", ", topEnWords.Take(10))}");
 
             // 6. Обучение единого BPE-словаря (vocabSize = 5500)
-            int VOCAB_SIZE = 3200;
-            Console.WriteLine($"\n{t++}. Обучение двуязычного BPE-словаря (vocabSize = {VOCAB_SIZE})...");
-            var tokenizer = new CustomBPETokenizer(vocabSize: VOCAB_SIZE, initDefaultCodeTokens: false);
+            int VOCAB_SIZE = 6000;
+            Console.WriteLine($"\n{t++}. Обучение двуязычного {nameof(HybridSeedTokenizer)}-словаря (vocabSize = {VOCAB_SIZE})...");
+            //var tokenizer = new CustomBPETokenizer(vocabSize: VOCAB_SIZE, initDefaultCodeTokens: false);
+            var tokenizer = new HybridSeedTokenizer(VOCAB_SIZE);
 
-            tokenizer.AddPredefinedTokens(topRuWords);
-            tokenizer.AddPredefinedTokens(topEnWords);
+            /* tokenizer.AddPredefinedTokens(topRuWords);
+             tokenizer.AddPredefinedTokens(topEnWords);*/
+            tokenizer.AddSeedWords(topEnWords);
+            tokenizer.AddSeedWords(topRuWords);
+            List<string> other_keys = new List<string>(new string[] {"0","1","2","3","4","5","6","7","8","9"," " });
+            for(int I = 0; I < 11; I++)
+            {
+                other_keys.Add("." + other_keys[I]);
+            }
+            foreach(string s in new string[]{"{","}","[","]","(",")" })
+            {
+                other_keys.Add(s);
+            }
+            tokenizer.AddSeedWords(other_keys);
 
             tokenizer.TrainFromFile(corpusTxtPath, onProgressPercent: pct => Console.Write($"\r   Прогресс BPE: {pct}%"));
             Console.WriteLine();
 
             tokenizer.SaveToJson(bpeJsonPath);
             Console.WriteLine($"\nЭтап 1 завершён за {sw.Elapsed.TotalSeconds:F2} сек!");
-            Console.WriteLine($"Словарь сохранён: {bpeJsonPath} (размер: {tokenizer.InverseVocab.Count})");
+            Console.WriteLine($"Словарь сохранён: {bpeJsonPath} (размер: {tokenizer.VocabSize})");
         }
 
         /// <summary>
@@ -184,7 +218,60 @@ namespace DatasetBuilder
 
             return records;
         }
+        /// <summary>
+        /// Сопоставляет каждую картинку в папке с файлами {имя}.txt (ocr) и {имя}.otxt (caption).
+        /// Корректно обрабатывает случаи, когда есть только .txt, только .otxt или оба сразу.
+        /// </summary>
+        private static List<DatasetRecord> ScanFolderWithTxtAndOtxtCustomLabel(string dirPath,string label)
+        {
+            var records = new List<DatasetRecord>();
+            if (!Directory.Exists(dirPath))
+            {
+                Console.WriteLine($"   [WARN] Папка не найдена: {dirPath}");
+                return records;
+            }
 
+            // Группируем все файлы в директории по имени без расширения (без учёта регистра .JPG/.jpg)
+            var allFiles = Directory.GetFiles(dirPath, "*.*", SearchOption.TopDirectoryOnly);
+            var groupedByBaseName = new Dictionary<string, (string? ImgPath, string? TxtPath, string? OtxtPath)>(
+                StringComparer.OrdinalIgnoreCase);
+
+            foreach (var file in allFiles)
+            {
+                string ext = Path.GetExtension(file);
+                string baseName = Path.GetFileNameWithoutExtension(file);
+
+                groupedByBaseName.TryGetValue(baseName, out var entry);
+
+                if (ImageExtensions.Contains(ext))
+                    entry.ImgPath = file;
+                else if (ext.Equals(".txt", StringComparison.OrdinalIgnoreCase))
+                    entry.TxtPath = file;
+                
+
+                groupedByBaseName[baseName] = entry;
+            }
+
+            foreach (var kv in groupedByBaseName.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                var (imgPath, txtPath, otxtPath) = kv.Value;
+                if (string.IsNullOrEmpty(imgPath)) continue;
+
+                // 1. Извлечение текста (.txt -> "ocr")
+                if (!string.IsNullOrEmpty(txtPath) && File.Exists(txtPath))
+                {
+                    string text = File.ReadAllText(txtPath, Encoding.UTF8).Trim();
+                    if (!string.IsNullOrWhiteSpace(text))
+                    {
+                        records.Add(new DatasetRecord(imgPath, text, label));
+                    }
+                }
+
+                
+            }
+
+            return records;
+        }
         /// <summary>
         /// Читает flickr_annotations_30k.csv и формирует записи с TaskType = "caption".
         /// </summary>

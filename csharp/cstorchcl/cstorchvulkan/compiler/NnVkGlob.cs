@@ -55,15 +55,12 @@ namespace cstorchvk.compiler
             string actPath = Path.Combine(spvDir, $"base_activations_functions_{suffix}.spv");
             if (File.Exists(actPath))
             {
-                var actKernels = JITProgramCache.LoadFromCompiledFile(
-                    _device,
-                    actPath,
-                    new[] { "activation_forward", "activation_backward" },
-                    bindingCount: 3,
-                    pushConstantSize: (uint)sizeof(ActivationPushConstants));
 
-                _kernels["activation_forward"] = actKernels["activation_forward"];
-                _kernels["activation_backward"] = actKernels["activation_backward"];
+
+                _kernels["activation_forward"] = JITProgramCache.LoadFromCompiledFile(_device, actPath, new[]{"activation_forward"},
+                    bindingCount:2, pushConstantSize: (uint)sizeof(ActivationPushConstants)) ["activation_forward"];
+                _kernels["activation_backward"]  = JITProgramCache.LoadFromCompiledFile(_device, actPath, new[] { "activation_backward" },
+                    bindingCount: 3, pushConstantSize: (uint)sizeof(ActivationPushConstants))["activation_backward"];
             }
 
             // 2. Распределенный RMSNorm (GLSL-модуль: точка входа "main", 7 bindings [0..6])
@@ -145,8 +142,21 @@ namespace cstorchvk.compiler
                     bindingCount: 4,
                     pushConstantSize: 36); // 2 * sizeof(uint)
 
-                _kernels["bmm_permute_tiled"] = bmmKernels["main"];
+               _kernels["bmm_permute_tiled"] = bmmKernels["main"];
             }
+            /*string bmmPermutePath = Path.Combine(spvDir, $"bmm_tiled_4x4_{suffix}.spv");
+            if (File.Exists(bmmPermutePath))
+            {
+                var bmmKernels = JITProgramCache.LoadFromCompiledFile(
+                    _device,
+                    bmmPermutePath,
+                    new[] { "main" },
+                    bindingCount: 4,
+                    pushConstantSize: (uint)sizeof(BmmPushConstants)); 
+
+                _kernels["bmm_permute_tiled"] = bmmKernels["main"];
+            }*/
+
             string adamwPath = Path.Combine(spvDir, $"adamw_{suffix}.spv");
             if (File.Exists(adamwPath))
             {
@@ -165,12 +175,25 @@ namespace cstorchvk.compiler
                 var layoutKernels = JITProgramCache.LoadFromCompiledFile(
                     _device,
                     layoutOpsPath,
-                    new[] { "tensor_permute", "rope_apply" },
+                    new[] {  "rope_apply" },
                     bindingCount: 2,
                     pushConstantSize: 64); // Максимум из PermutePushConstants (56 байт) и RopePushConstants (24 байта)
 
-                _kernels["tensor_permute"] = layoutKernels["tensor_permute"];
+               // _kernels["tensor_permute"] = layoutKernels["tensor_permute"];
                 _kernels["rope_apply"] = layoutKernels["rope_apply"];
+            }
+            string permuteLayoutPath= Path.Combine(spvDir, $"tensor_permute_{ suffix}.spv");
+            if (File.Exists(layoutOpsPath))
+            {
+                var layoutKernels = JITProgramCache.LoadFromCompiledFile(
+                    _device,
+                    layoutOpsPath,
+                    new[] { "tensor_permute" },
+                    bindingCount: 3,
+                    pushConstantSize: 8); // Максимум из PermutePushConstants (56 байт) и RopePushConstants (24 байта)
+
+                 _kernels["tensor_permute"] = layoutKernels["tensor_permute"];
+               // _kernels["rope_apply"] = layoutKernels["rope_apply"];
             }
             // 5. FlashAttention Forward (GLSL: точка входа "main", 5 bindings [0..4], PushConstants = 20 байт)
             string flashFwdPath = Path.Combine(spvDir, $"flash_attention_fwd_{suffix}.spv");
@@ -202,15 +225,14 @@ namespace cstorchvk.compiler
             string binOpsPath = Path.Combine(spvDir, $"elementwise_binary_{suffix}.spv");
             if (File.Exists(binOpsPath))
             {
-                var binKernels = JITProgramCache.LoadFromCompiledFile(
-                    _device,
-                    binOpsPath,
-                    new[] { "binary_forward", "binary_mul_backward" },
-                    bindingCount: 5,
-                    pushConstantSize: 8);
+                // Загружаем forward с bindingCount: 3
+                _kernels["binary_forward"] = JITProgramCache.LoadFromCompiledFile(
+                    _device, binOpsPath, new[] { "binary_forward" }, bindingCount: 3, pushConstantSize: 8)["binary_forward"];
 
-                _kernels["binary_forward"] = binKernels["binary_forward"];
-                _kernels["binary_mul_backward"] = binKernels["binary_mul_backward"];
+                // Загружаем backward с bindingCount: 5 (файл возьмется из _spirvCache)
+                _kernels["binary_mul_backward"] = JITProgramCache.LoadFromCompiledFile(
+                    _device, binOpsPath, new[] { "binary_mul_backward" }, bindingCount: 5, pushConstantSize: 8)["binary_mul_backward"];
+
             }
             // Embedding (Slang)
             string embPath = Path.Combine(spvDir, $"embedding_{suffix}.spv");
@@ -413,6 +435,30 @@ namespace cstorchvk.compiler
                 _kernels["bell_flash_attention_bwd"] = k["main"];
             }
 
+            string bmmTiledPath = Path.Combine(spvDir, $"bmm_tiled_{suffix}.spv");
+            if (File.Exists(bmmTiledPath))
+            {
+                var bmmKernels = JITProgramCache.LoadFromCompiledFile(
+                    _device,
+                    bmmTiledPath,
+                    new[] { "main" },
+                    bindingCount: 3,      // Только A, B, C
+                    pushConstantSize: 32); // 8 * sizeof(uint)
+
+                _kernels["bmm_tiled"] = bmmKernels["main"];
+            }
+            string addBiasPath = Path.Combine(spvDir, $"add_bias_{suffix}.spv");
+            if (File.Exists(addBiasPath))
+            {
+                var biasKernels = JITProgramCache.LoadFromCompiledFile(
+                    _device,
+                    addBiasPath,
+                    new[] { "main" },
+                    bindingCount: 3,
+                    pushConstantSize: 8); // 2 * sizeof(uint)
+
+                _kernels["add_bias"] = biasKernels["main"];
+            }
 
         }
 
@@ -1375,6 +1421,7 @@ namespace cstorchvk.compiler
             return (gradX, gradW, gradBias);
         }
 
+
         #endregion
         #region MSE
         // В классе NnVkGlob:
@@ -1508,15 +1555,7 @@ namespace cstorchvk.compiler
                 pushConstantSize: (uint)sizeof(AdamWPushConstants)
             );
         }
-        [StructLayout(LayoutKind.Sequential)]
-        private struct PermutePushConstants
-        {
-            public uint TotalElements;
-            public uint Rank;
-            public uint Shape0, Shape1, Shape2, Shape3;
-            public uint OutStride0, OutStride1, OutStride2, OutStride3;
-            public uint Perm0, Perm1, Perm2, Perm3;
-        }
+   
 
         [StructLayout(LayoutKind.Sequential)]
         private struct RopePushConstants
@@ -1529,38 +1568,85 @@ namespace cstorchvk.compiler
             public uint IsBackward;
         }
 
-        /// <summary>
-        /// Переставляет оси 2D/3D/4D тензора. Поддерживает шардирование по оси Heads.
-        /// </summary>
+        [StructLayout(LayoutKind.Sequential)]
+        private struct PermutePushConstants
+        {
+            public uint TotalElements;
+            public uint Rank;
+        }
+
         public unsafe Tensor Permute(Tensor x, int[] dims, int shardedAxis = -1, string layerId = "permute")
         {
-#if false
-            Console.WriteLine($"{x.Shape.Length},{dims.Length}");
-#endif
             int rank = x.Shape.Length;
-            if (dims.Length != rank || rank > 4)
-                throw new ArgumentException("Permute поддерживает тензоры размерности от 2 до 4.");
+            if (dims.Length != rank || rank < 2)
+                throw new ArgumentException($"Permute требует совпадения длины dims ({dims.Length}) и ранга тензора ({rank} >= 2).");
 
             int[] newShape = new int[rank];
             for (int i = 0; i < rank; i++) newShape[i] = x.Shape[dims[i]];
 
-            // Определяем, на какую ось переместилась шардированная размерность
             int actualSrcShardAxis = shardedAxis == -1 ? rank - 1 : shardedAxis;
             int newShardAxis = Array.IndexOf(dims, actualSrcShardAxis);
 
             var y = new Tensor(newShape, _device, $"{layerId}_y", requiresGrad: x.RequiresGrad);
 
-            // Если шардированная ось переместилась (например, с оси 2 на ось 1), обновляем распределение шардов в буфере Y
-            // (количество элементов на каждом GPU остается неизменным!)
             Array.Copy(x.DataBuffer.ShardElementCounts, y.DataBuffer.ShardElementCounts, _device.DeviceCount);
             Array.Copy(x.DataBuffer.ShardSizesBytes, y.DataBuffer.ShardSizesBytes, _device.DeviceCount);
+
+            // Создаём буфер метаданных: по (rank * 2) uint на каждое устройство
+            long elemsPerDevice = rank * 2;
+            var metaBuf = _device.CreateUniverseBuffer($"{layerId}_meta", elemsPerDevice * _device.DeviceCount, sizeof(uint), MemoryAccess.HostVisible);
+
+            // Обратная перестановка: invPerm[srcAxis] = dstAxis
+            int[] invPerm = new int[rank];
+            for (int outAxis = 0; outAxis < rank; outAxis++)
+                invPerm[dims[outAxis]] = outAxis;
+
+            uint[] allMetaData = new uint[elemsPerDevice * _device.DeviceCount];
+
+            for (int devIdx = 0; devIdx < _device.DeviceCount; devIdx++)
+            {
+                metaBuf.ShardElementCounts[devIdx] = elemsPerDevice;
+                metaBuf.ShardSizesBytes[devIdx] = elemsPerDevice * sizeof(uint);
+
+                uint[] localInShape = new uint[rank];
+                uint[] localOutShape = new uint[rank];
+
+                int globalShardDim = x.Shape[actualSrcShardAxis];
+                long otherDimsProduct = x.Size / globalShardDim;
+                int localShardDim = (int)(x.DataBuffer.ShardElementCounts[devIdx] / otherDimsProduct);
+
+                for (int i = 0; i < rank; i++)
+                    localInShape[i] = (uint)(i == actualSrcShardAxis ? localShardDim : x.Shape[i]);
+
+                for (int i = 0; i < rank; i++)
+                    localOutShape[i] = localInShape[dims[i]];
+
+                uint[] outStrides = new uint[rank];
+                uint curStride = 1;
+                for (int i = rank - 1; i >= 0; i--)
+                {
+                    outStrides[i] = curStride;
+                    curStride *= localOutShape[i];
+                }
+
+                long baseOffset = devIdx * elemsPerDevice;
+                for (int d = 0; d < rank; d++)
+                {
+                    allMetaData[baseOffset + d] = localInShape[d];
+                    allMetaData[baseOffset + rank + d] = outStrides[invPerm[d]];
+                }
+            }
+
+            fixed (uint* pAllMeta = allMetaData)
+                _device.UploadBuffer(metaBuf, (IntPtr)pAllMeta, allMetaData.Length * sizeof(uint));
+
 
             var kernel = _kernels["tensor_permute"];
             const uint localSize = 256;
 
             _device.Dispatch(
                 kernel,
-                buffers: new[] { x.DataBuffer, y.DataBuffer },
+                buffers: new[] { x.DataBuffer, y.DataBuffer, metaBuf },
                 getWorkGroups: devIdx =>
                 {
                     uint elems = (uint)x.DataBuffer.ShardElementCounts[devIdx];
@@ -1568,49 +1654,13 @@ namespace cstorchvk.compiler
                 },
                 getPushConstants: (devIdx, ptr) =>
                 {
-                    // Вычисляем локальную форму входного шарда на devIdx
-                    int[] localInShape = new int[4] { 1, 1, 1, 1 };
-                    int[] localOutShape = new int[4] { 1, 1, 1, 1 };
-
-                    int globalShardDim = x.Shape[actualSrcShardAxis];
-                    long otherDimsProduct = x.Size / globalShardDim;
-                    int localShardDim = (int)(x.DataBuffer.ShardElementCounts[devIdx] / otherDimsProduct);
-
-                    for (int i = 0; i < rank; i++)
-                        localInShape[i] = (i == actualSrcShardAxis) ? localShardDim : x.Shape[i];
-
-                    for (int i = 0; i < rank; i++)
-                        localOutShape[i] = localInShape[dims[i]];
-
-                    // Страйды выходного локального шарда
-                    uint[] outStrides = new uint[4] { 1, 1, 1, 1 };
-                    uint curStride = 1;
-                    for (int i = rank - 1; i >= 0; i--)
-                    {
-                        outStrides[i] = curStride;
-                        curStride *= (uint)localOutShape[i];
-                    }
-
                     *(PermutePushConstants*)ptr = new PermutePushConstants
                     {
                         TotalElements = (uint)x.DataBuffer.ShardElementCounts[devIdx],
-                        Rank = (uint)rank,
-                        Shape0 = (uint)localInShape[0],
-                        Shape1 = (uint)localInShape[1],
-                        Shape2 = (uint)localInShape[2],
-                        Shape3 = (uint)localInShape[3],
-                        OutStride0 = outStrides[0],
-                        OutStride1 = outStrides[1],
-                        OutStride2 = outStrides[2],
-                        OutStride3 = outStrides[3],
-                        Perm0 = (uint)(rank > 0 ? dims[0] : 0),
-                        Perm1 = (uint)(rank > 1 ? dims[1] : 1),
-                        Perm2 = (uint)(rank > 2 ? dims[2] : 2),
-                        Perm3 = (uint)(rank > 3 ? dims[3] : 3)
+                        Rank = (uint)rank
                     };
                 },
-                pushConstantSize: (uint)sizeof(PermutePushConstants)
-            );
+                pushConstantSize: (uint)sizeof(PermutePushConstants));
 
             if (y.RequiresGrad)
             {
@@ -1619,6 +1669,7 @@ namespace cstorchvk.compiler
 
             return y;
         }
+
 
         /// <summary>
         /// Применяет Rotary Positional Embeddings (RoPE) к тензору формы [Batch, Heads, SeqLen, HeadDim].
@@ -2070,7 +2121,7 @@ namespace cstorchvk.compiler
         }
 
         public unsafe Tensor CrossEntropyLoss(Tensor logits, int[] targetIds, int padId = -1,
-    int gradAccumSteps = 1, string layerId = "ce")
+    int gradAccumSteps = 1,int batch_size=1, string layerId = "ce")
         {
             uint vocabSize = (uint)logits.Shape.Last();
             uint numRows = (uint)(logits.Size / vocabSize);
@@ -2165,7 +2216,7 @@ namespace cstorchvk.compiler
 
             double totalLoss = 0;
             for (int i = 0; i < losses.Length; i++) totalLoss += losses[i];
-            float meanLoss = validCount > 0 ? (float)(totalLoss / rawValidCount) : 0.0f;
+            float meanLoss = validCount > 0 ? (float)(totalLoss / ((float)rawValidCount/batch_size)) : 0.0f;
 
             var lossTensor = new Tensor(new float[] { meanLoss }, new[] { 1 }, _device, $"{layerId}_loss", requiresGrad: logits.RequiresGrad);
             if (lossTensor.RequiresGrad)
@@ -2665,6 +2716,10 @@ namespace cstorchvk.compiler
         /// Умножает x [Batch, M, DModel] на транспонированную таблицу эмбеддингов embWeight [VocabSize, DModel]^T
         /// без создания отдельной матрицы весов выходного слоя.
         /// </summary>
+        /// <summary>
+        /// Умножает x [Batch, M, DModel] на транспонированную таблицу эмбеддингов embWeight [VocabSize, DModel]^T
+        /// без создания отдельной матрицы весов выходного слоя.
+        /// </summary>
         public unsafe Tensor TiedLinearForward(Tensor x, Tensor embWeight, string layerId = "tied_lm_head")
         {
             uint batch = (uint)x.Shape.First();
@@ -2818,6 +2873,7 @@ namespace cstorchvk.compiler
 
             return (gradX, gradEmbWeight);
         }
+
 
         #endregion
         #region LinearMemory
@@ -3310,6 +3366,7 @@ namespace cstorchvk.compiler
             int padId = 0,
             int gradAccumSteps = 1,
             float lossScale = 1.0f,
+            int batch_size=1,
             string layerId = "na_ce")
         {
             if (alpha <= 1.0f)
@@ -3457,7 +3514,7 @@ namespace cstorchvk.compiler
 
             double totalLoss = 0.0;
             for (int i = 0; i < losses.Length; i++) totalLoss += losses[i];
-            float meanLoss = validCount > 0 ? (float)(totalLoss / validCount) : 0.0f;
+            float meanLoss = validCount > 0 ? (float)(totalLoss / ((float)validCount/batch_size)) : 0.0f;
             //Console.WriteLine($"[CE CPU] meanLoss={meanLoss:F4}, minRow={losses.Min():F4}, maxRow={losses.Max():F4}");
 
             var lossTensor = new Tensor(new float[] { meanLoss }, new[] { 1 }, _device, $"{layerId}_loss", requiresGrad: logits.RequiresGrad);
@@ -4012,6 +4069,161 @@ namespace cstorchvk.compiler
             ReduceColumnsSum(gradOutput.DataBuffer, gradSingle.DataBuffer, (uint)batchSize);
             return gradSingle;
         }
+        public Tensor PixelUnshuffle2x2(Tensor x, int gridH, int gridW, string layerId = "pixel_unshuffle")
+        {
+            if (gridH % 2 != 0 || gridW % 2 != 0)
+                throw new ArgumentException($"Размеры сетки патчей ({gridH}x{gridW}) должны делиться на 2.");
+
+            int batch = x.Shape[0];
+            int channels = x.Shape[2];
+            int outH = gridH / 2;
+            int outW = gridW / 2;
+
+            // 1. Разворачиваем плоскую сетку в 5D: [Batch, outH, 2, outW, 2, C] -> объединяем в 5D [Batch, outH, 2, outW, 2 * C]
+            var x5D = x.View(new[] { batch, outH, 2, outW, 2 * channels });
+
+            // 2. Переставляем ось '2' (по высоте) рядом с '2 * C' (по ширине и каналам):
+            // [Batch, outH, 2, outW, 2 * C] -> Permute(0, 1, 3, 2, 4) -> [Batch, outH, outW, 2, 2 * C]
+            var permuted = Permute(x5D, new[] { 0, 1, 3, 2, 4 }, shardedAxis: -1, $"{layerId}.perm");
+
+            // 3. Схлопываем в выходную форму [Batch, outH * outW, 4 * C]
+            return permuted.View(new[] { batch, outH * outW, 4 * channels });
+        }
+        [StructLayout(LayoutKind.Sequential)]
+        public struct PureBmmPushConstants
+        {
+            public uint M;
+            public uint K;
+            public uint N;
+            public uint BatchStrideA;
+            public uint BatchStrideB;
+            public uint BatchStrideC;
+            public uint TransA;
+            public uint TransB;
+        }
+
+        public unsafe Tensor BatchedMatMul(
+     Tensor a, Tensor b,
+     bool transA = false, bool transB = false,
+     string layerId = "bmm")
+        {
+            uint batch = (uint)a.Shape[0];
+            uint m = transA ? (uint)a.Shape[2] : (uint)a.Shape[1];
+            uint k = transA ? (uint)a.Shape[1] : (uint)a.Shape[2];
+            uint n = transB ? (uint)b.Shape[1] : (uint)b.Shape[2];
+
+            bool reqGrad = a.RequiresGrad || b.RequiresGrad;
+            var c = new Tensor(new[] { (int)batch, (int)m, (int)n }, _device,
+                $"{layerId}_c", requiresGrad: reqGrad);
+
+            var kernel = _kernels["bmm_tiled"];
+            const uint TS = 64;
+            uint batchStrideB = (b.Shape[0] == 1) ? 0u : (k * n);
+
+            _device.Dispatch(
+                kernel,
+                buffers: new[] { a.DataBuffer, b.DataBuffer, c.DataBuffer },
+                getWorkGroups: _ => ((n + TS - 1) / TS, (m + TS - 1) / TS, batch),
+                getPushConstants: (_, ptr) =>
+                {
+                    *(PureBmmPushConstants*)ptr = new PureBmmPushConstants
+                    {
+                        M = m,
+                        K = k,
+                        N = n,
+                        BatchStrideA = m * k,
+                        BatchStrideB = batchStrideB,
+                        BatchStrideC = m * n,
+                        TransA = transA ? 1u : 0u,
+                        TransB = transB ? 1u : 0u
+                    };
+                },
+                pushConstantSize: (uint)sizeof(PureBmmPushConstants)
+            );
+
+            if (reqGrad)
+            {
+                c.Creator = new BmmOp(a, b, c, transA, transB, this, layerId);
+            }
+
+            return c;
+        }
+        #region ADD_BIAS
+        [StructLayout(LayoutKind.Sequential)]
+        public struct AddBiasPushConstants
+        {
+            public uint TotalElements;
+            public uint ShardCols;
+        }
+        public unsafe Tensor AddBias(Tensor x, Tensor bias, string opId = "add_bias")
+        {
+            uint cols = (uint)bias.Shape[0];
+            if (x.Shape[^1] != cols)
+                throw new ArgumentException($"Последняя размерность X ({x.Shape[^1]}) должна совпадать с размером Bias ({cols}).");
+
+            bool reqGrad = x.RequiresGrad || bias.RequiresGrad;
+            var y = new Tensor(x.Shape, _device, $"{opId}_y", requiresGrad: reqGrad);
+
+            Array.Copy(x.DataBuffer.ShardElementCounts, y.DataBuffer.ShardElementCounts, _device.DeviceCount);
+            Array.Copy(x.DataBuffer.ShardSizesBytes, y.DataBuffer.ShardSizesBytes, _device.DeviceCount);
+
+            var kernel = _kernels["add_bias"];
+            const uint localSize = 256;
+
+            _device.Dispatch(
+                kernel,
+                buffers: new[] { x.DataBuffer, bias.DataBuffer, y.DataBuffer },
+                getWorkGroups: devIdx =>
+                {
+                    uint elems = (uint)x.DataBuffer.ShardElementCounts[devIdx];
+                    return ((elems + localSize - 1) / localSize, 1, 1);
+                },
+                getPushConstants: (devIdx, ptr) =>
+                {
+                    *(AddBiasPushConstants*)ptr = new AddBiasPushConstants
+                    {
+                        TotalElements = (uint)x.DataBuffer.ShardElementCounts[devIdx],
+                        ShardCols = (uint)bias.DataBuffer.ShardElementCounts[devIdx]
+                    };
+                },
+                pushConstantSize: (uint)sizeof(AddBiasPushConstants)
+            );
+
+            if (reqGrad)
+            {
+                y.Creator = new AddBiasOp(x, bias, y, this, opId);
+            }
+
+            return y;
+        }
+
+        #endregion
+        // В NnVkGlob.cs:
+        public Tensor AllGatherColumnsTensor(Tensor x, string layerId)
+        {
+            if (_device.DeviceCount == 1) return x;
+
+            uint totalRows = (uint)(x.Size / x.Shape[^1]);
+            uint totalCols = (uint)x.Shape[^1];
+
+            VirtualBuffer fullBuf = AllGatherColumns(x.DataBuffer, totalRows, totalCols, $"{layerId}_gather");
+
+            // Создаём реплицированный тензор с полным размером на каждом GPU
+            var fullTensor = new Tensor(x.Shape, _device, $"{layerId}_full_x", requiresGrad: x.RequiresGrad, existingBuffer: fullBuf);
+            for (int d = 0; d < _device.DeviceCount; d++)
+            {
+                fullTensor.DataBuffer.ShardElementCounts[d] = x.Size;
+                fullTensor.DataBuffer.ShardSizesBytes[d] = x.Size * (_device.DefaultDataType == DataType.Float16 ? 2 : 4);
+            }
+
+            if (x.RequiresGrad)
+            {
+                fullTensor.Creator = new AllGatherColumnsOp(x, fullTensor, this);
+            }
+
+            return fullTensor;
+        }
+
 
     }
 }

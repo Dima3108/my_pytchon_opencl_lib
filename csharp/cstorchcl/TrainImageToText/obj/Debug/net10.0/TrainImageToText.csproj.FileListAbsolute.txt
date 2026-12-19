@@ -60,8 +60,6 @@ C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\Train
 C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\Silk.NET.Core.dll
 C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\Silk.NET.Shaderc.dll
 C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\Silk.NET.Vulkan.dll
-C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\SixLabors.ImageSharp.dll
-C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\System.IO.Hashing.dll
 C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\runtimes\linux-arm64\native\ParquetSharpNative.so
 C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\runtimes\linux-x64\native\ParquetSharpNative.so
 C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\runtimes\osx-arm64\native\ParquetSharpNative.dylib
@@ -98,3 +96,18 @@ C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\Train
 C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\vulkan_kernels\bell_flash_attention_fwd_f32.spv
 C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\vulkan_kernels\monarch_linear_f16.spv
 C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\vulkan_kernels\monarch_linear_f32.spv
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\vulkan_kernels\tensor_permute_f16.spv
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\vulkan_kernels\tensor_permute_f32.spv
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\Silk.NET.Vulkan.Extensions.EXT.dll
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\TrainImageToText.runtimeconfig.dev.json
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\vulkan_kernels\bmm_tiled_4x4_f16.spv
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\vulkan_kernels\bmm_tiled_4x4_f32.spv
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\vulkan_kernels\add_bias_f16.spv
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\vulkan_kernels\add_bias_f32.spv
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\vulkan_kernels\bmm_tiled_4x4_fp16.spv
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\vulkan_kernels\bmm_tiled_4x4_fp32.spv
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\vulkan_kernels\bmm_tiled_f16.spv
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\vulkan_kernels\bmm_tiled_f32.spv
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\vulkan_kernels\bmm_tiled_fp32.spv
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\StbImageResizeSharp.dll
+C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\StbImageSharp.dll

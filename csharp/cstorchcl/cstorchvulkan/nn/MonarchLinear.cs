@@ -57,7 +57,39 @@ namespace cstorchvk.nn
         }
 
         public Tensor Forward(Tensor x)
-            => _nn.MonarchLinearForward(x, WeightR, WeightL, Bias, Bin, Nin, Bout, Nout, _layerId);
+        {
+            int[] origShape = x.Shape;
+            int totalTokens = (int)(x.Size / InFeatures);
+
+            // 1. [TotalTokens, Bin, Nin] -> [Bin, TotalTokens, Nin]
+            var xPerm = _nn.Permute(x.View(new[] { totalTokens, Bin, Nin }), new[] { 1, 0, 2 }, layerId: $"{_layerId}_perm1");
+
+            // 2. BMM #1: [Bin, TotalTokens, Nin] * [Bin, Nin, Nout] -> [Bin, TotalTokens, Nout]
+            var mid = _nn.BatchedMatMul(xPerm, WeightR, layerId: $"{_layerId}_bmm1");
+
+            // 3. [Bin, TotalTokens, Nout] -> [Nout, TotalTokens, Bin]
+            var midPerm = _nn.Permute(mid, new[] { 2, 1, 0 }, layerId: $"{_layerId}_perm2");
+
+            // 4. BMM #2: [Nout, TotalTokens, Bin] * [Nout, Bin, Bout] -> [Nout, TotalTokens, Bout]
+            var out3d = _nn.BatchedMatMul(midPerm, WeightL, layerId: $"{_layerId}_bmm2");
+
+            // 5. [Nout, TotalTokens, Bout] -> [TotalTokens, Nout, Bout] -> исходная форма
+            var outPerm = _nn.Permute(out3d, new[] { 1, 0, 2 }, layerId: $"{_layerId}_perm3");
+
+            int[] finalShape = (int[])origShape.Clone();
+            finalShape[^1] = OutFeatures;
+            var y = outPerm.View(finalShape);
+
+            if (Bias != null)
+            {
+                y = _nn.AddBias(y, Bias, $"{_layerId}_bias");
+            }
+
+            return y;
+        }
+
+
+
 
         public static (int b, int n) FactorizeBalanced(int dim)
         {

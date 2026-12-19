@@ -15,8 +15,8 @@ namespace MultimodalTrainer
     {
         public static void Run(
             string imagesListPath = "test_multimodal.txt",
-            string weightsPath = @"C:\LLModels\ImageToTextDatasets\manifests\multimodal_vlm_v1.safetensors",
-            string tokenizerPath = @"C:\LLModels\ImageToTextDatasets\manifests\multimodal_bpe.json")
+            string weightsPath = @"C:\LLModels\ImageToTextDatasets\manifests\multimodal_vlm_v2.safetensors",
+            string tokenizerPath = @"C:\LLModels\ImageToTextDatasets\manifests\multimodal_HYBSPEED.json")
         {
             if (!File.Exists(imagesListPath))
             {
@@ -42,7 +42,7 @@ namespace MultimodalTrainer
             }
 
             // 1. Загружаем двуязычный словарь
-            var tokenizer = new CustomBPETokenizer();
+            var tokenizer = new HybridSeedTokenizer();
             tokenizer.LoadFromJson(tokenizerPath);
 
             int padId = tokenizer.SpecialTokens.GetValueOrDefault("[PAD]", 0);
@@ -68,12 +68,27 @@ namespace MultimodalTrainer
                 string kernelsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "vulkan_kernels");
                 var nn = new NnVkGlob(vDevice, kernelsDir);
 
-                int rawVocabSize = Math.Max(tokenizer.InverseVocab.Count, tokenizer.VocabSize) + 128;
+                int rawVocabSize = Math.Max(tokenizer.VocabSize, tokenizer.VocabSize) + 128;
                 int vocabSize = ((rawVocabSize + vDevice.DeviceCount - 1) / vDevice.DeviceCount) * vDevice.DeviceCount;
 
-                int imageSize = 336;
+                int imageSize = 448;
                 int patchSize = 16;
-
+                /*
+                 * using var model = new MonarchImageReadLanguageModel(
+                    vDevice,
+                    nn,
+                    vocabSize: vocabSize,
+                    imageSize: imageSize,
+                    patchSize: patchSize,
+                    dVision: 340,
+                    visionHeads: 5,
+                    numVisionLayers: 4,
+                    dModel: 460,
+                    numQHeads: 20,
+                    numKvHeads: 4,
+                    numDecoderLayers: 4,
+                    dropout: 0.1f);
+                 */
                 // 3. Создаём MonarchImageReadLanguageModel (1-в-1 как при обучении Фазы 3)
                 using var model = new MonarchImageReadLanguageModel(
                     vDevice,
@@ -81,12 +96,12 @@ namespace MultimodalTrainer
                     vocabSize: vocabSize,
                     imageSize: imageSize,
                     patchSize: patchSize,
-                    dVision: 256,
-                    visionHeads: 4,
-                    numVisionLayers: 3,
-                    dModel: 256,
-                    numQHeads: 8,
-                    numKvHeads: 2,
+                    dVision: 340,
+                    visionHeads: 5,
+                    numVisionLayers: 4,
+                    dModel: 460,
+                    numQHeads: 20,
+                    numKvHeads: 4,
                     numDecoderLayers: 4,
                     dropout: 0.0f);
 
@@ -141,7 +156,7 @@ namespace MultimodalTrainer
 
         private static (string Text, double AvgConfidence) GenerateForPrompt(
             MonarchImageReadLanguageModel model,
-            CustomBPETokenizer tokenizer,
+            HybridSeedTokenizer tokenizer,
             float[] patches,
             int[] promptIds,
             int padId,
@@ -184,6 +199,20 @@ namespace MultimodalTrainer
                     {
                         if (scaledLogits[prevTok] > 0) scaledLogits[prevTok] /= 1.35;
                         else scaledLogits[prevTok] *= 1.35;
+                    }
+                }
+                // В GenerateForPrompt (MultimodalInferenceValidator.cs) — блокируем повтор биграмм (циклы из 2 токенов):
+                if (generatedTokens.Count >= 2)
+                {
+                    int prevTok = generatedTokens[^1];
+                    for (int i = 0; i < generatedTokens.Count - 1; i++)
+                    {
+                        if (generatedTokens[i] == prevTok)
+                        {
+                            int forbiddenNext = generatedTokens[i + 1];
+                            if (forbiddenNext < realVocabLimit)
+                                scaledLogits[forbiddenNext] = double.NegativeInfinity;
+                        }
                     }
                 }
 

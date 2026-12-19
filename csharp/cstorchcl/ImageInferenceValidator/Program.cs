@@ -17,6 +17,7 @@ namespace TrainImageToText
         static void Main(string[] args)
         {
             MultimodalInferenceValidator.Run();
+            Console.ReadKey();
             return;
             string weigthPath = @"C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\m_vlm_flickr30k.safetensors";
             string tokenizerPath = @"C:\Users\Дмитрий\github_repo\my_pytchon_opencl_lib\csharp\cstorchcl\TrainImageToText\bin\Debug\net10.0\flickr30k_bpe.json";

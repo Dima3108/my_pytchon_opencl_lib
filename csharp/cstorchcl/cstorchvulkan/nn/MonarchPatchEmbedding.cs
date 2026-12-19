@@ -78,18 +78,27 @@ namespace cstorchvk.nn
     public class MonarchMultimodalProjector : IDisposable
     {
         private readonly NnVkGlob _nn;
+        private readonly int _gridSize;
         private readonly string _layerId;
 
         public MonarchLinear Fc1 { get; }
         public MonarchLinear Fc2 { get; }
         public Tensor OutNormGamma { get; }
 
-        public MonarchMultimodalProjector(VirtualDevice device, NnVkGlob nn, int dVision, int dModelLlm, string layerId = "vlm.projector")
+        public MonarchMultimodalProjector(
+            VirtualDevice device, NnVkGlob nn,
+            int dVision, int dModelLlm, int gridSize,
+            string layerId = "vlm.projector")
         {
+            if (gridSize % 2 != 0)
+                throw new ArgumentException($"gridSize ({gridSize}) должен быть чётным для Pixel Unshuffle 2x2.");
+
             _nn = nn;
+            _gridSize = gridSize;
             _layerId = layerId;
 
-            Fc1 = new MonarchLinear(device, nn, dVision, dModelLlm, hasBias: true, $"{layerId}.fc1");
+            // После PixelUnshuffle 2x2 число каналов увеличивается в 4 раза (dVision * 4)
+            Fc1 = new MonarchLinear(device, nn, dVision * 4, dModelLlm, hasBias: true, $"{layerId}.fc1");
             Fc2 = new MonarchLinear(device, nn, dModelLlm, dModelLlm, hasBias: true, $"{layerId}.fc2");
 
             OutNormGamma = new Tensor(new[] { dModelLlm }, device, $"{layerId}.norm_gamma", requiresGrad: true);
@@ -100,7 +109,9 @@ namespace cstorchvk.nn
 
         public Tensor Forward(Tensor visionFeatures)
         {
-            var h = _nn.SiLU(Fc1.Forward(visionFeatures), $"{_layerId}.silu");
+            // [Batch, grid*grid, dVision] -> [Batch, (grid/2)*(grid/2), dVision * 4]
+            var unshuffled = _nn.PixelUnshuffle2x2(visionFeatures, _gridSize, _gridSize, $"{_layerId}.unshuffle");
+            var h = _nn.SiLU(Fc1.Forward(unshuffled), $"{_layerId}.silu");
             return _nn.RmsNorm(Fc2.Forward(h), OutNormGamma, $"{_layerId}.norm");
         }
 

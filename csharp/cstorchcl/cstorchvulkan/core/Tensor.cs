@@ -16,7 +16,7 @@ namespace cstorchvk.core
         public VirtualDevice Device { get; }
 
         // Ленивое получение/создание шардированного буфера из кэша VirtualDevice
-        public VirtualBuffer DataBuffer => Device.CreateFloatBuffer(TensorID, Size, MemoryAccess.DeviceOnly);
+       // public VirtualBuffer DataBuffer => Device.CreateFloatBuffer(TensorID, Size, MemoryAccess.DeviceOnly);
 
         public Tensor? Grad { get; set; }
         public object? Creator { get; set; }
@@ -76,6 +76,24 @@ namespace cstorchvk.core
             }
         }
 
+        private readonly VirtualBuffer? _customBuffer;
+
+        // Если передан внешний буфер — отдаём его, иначе берём из кэша VirtualDevice по TensorID
+        public VirtualBuffer DataBuffer => _customBuffer ?? Device.CreateFloatBuffer(TensorID, Size, MemoryAccess.DeviceOnly);
+
+        public Tensor(int[] shape, VirtualDevice device, string tensorId, bool requiresGrad = false, VirtualBuffer? existingBuffer = null)
+        {
+            if (shape == null || shape.Length == 0)
+                throw new ArgumentException("Форма тензора должна содержать хотя бы одно измерение.", nameof(shape));
+
+            Device = device ?? throw new ArgumentNullException(nameof(device));
+            Shape = (int[])shape.Clone();
+            Size = CalculateSize(shape);
+            Strides = CalculateStrides(shape);
+            TensorID = tensorId;
+            RequiresGrad = requiresGrad;
+            _customBuffer = existingBuffer;
+        }
 
         public void InitGradient()
         {

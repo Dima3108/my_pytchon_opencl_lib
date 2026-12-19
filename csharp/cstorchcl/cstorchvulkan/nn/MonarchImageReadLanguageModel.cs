@@ -1,6 +1,7 @@
 ﻿using cstorchvk.compiler;
 using cstorchvk.core;
 using cstorchvk.nn;
+
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -18,8 +19,8 @@ namespace cstorchvulkan.nn
         public  ModelInputLayer TextInput { get; }
         public MonarchBellDecoderBlock[] DecoderLayers { get; }
         public Tensor FinalNormGamma { get; }
-
-        public int NumVisualTokens => PatchEmbed.NumPatches;
+        // После PixelUnshuffle 2x2
+        public int NumVisualTokens => PatchEmbed.NumPatches/4;
 
         public MonarchImageReadLanguageModel(
             VirtualDevice device, NnVkGlob nn, int vocabSize,
@@ -35,7 +36,7 @@ namespace cstorchvulkan.nn
             for (int i = 0; i < numVisionLayers; i++)
                 VisionLayers[i] = new MonarchVisionEncoderBlock(device, nn, dVision, visionHeads, $"mvlm.vit_{i}");
 
-            Projector = new MonarchMultimodalProjector(device, nn, dVision, dModel, "mvlm.projector");
+            Projector = new MonarchMultimodalProjector(device, nn, dVision, dModel, gridSize: imageSize / patchSize, layerId: "mvlm.projector");
             TextInput = new cstorchvk.nn.ModelInputLayer(device, nn, vocabSize, dModel, "mvlm.text_in");
 
             DecoderLayers = new MonarchBellDecoderBlock[numDecoderLayers];
@@ -66,8 +67,8 @@ namespace cstorchvulkan.nn
         }
 
 
-        public void Train() { foreach (var d in DecoderLayers) d.SetTraining(true); }
-        public void Eval() { foreach (var d in DecoderLayers) d.SetTraining(false); }
+        public void Train() { TextInput.IsTraining = true; foreach (var d in DecoderLayers) d.SetTraining(true); }
+        public void Eval() { TextInput.IsTraining = false; foreach (var d in DecoderLayers) d.SetTraining(false); }
 
         public List<Tensor> Parameters()
         {

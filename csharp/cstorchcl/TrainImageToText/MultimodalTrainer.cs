@@ -4,54 +4,116 @@ using cstorchvk.io;
 using cstorchvk.nn;
 using cstorchvk.optim;
 using cstorchvulkan.nn;
+using Silk.NET.Core.Native;
 using Silk.NET.Vulkan;
+using Silk.NET.Vulkan.Extensions.EXT;
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
-using Buffer = System.Buffer;
+
 namespace MultimodalTrainer
 {
-    public sealed record FinalDatasetRow(
-        string ImageBase64,
-        string TokensBase64,
-        string TaskType // "ocr" или "caption"
+    public sealed record PreparedGpuBatch(
+        float[] PatchesBatch,
+        int[] TextInBatch,
+        int[] TargetsBatch,
+        int CurBatch,
+        int MaxTextLen
+    );
+
+    public sealed record TrainProgressLog(
+        int Epoch,
+        long ProcessedRows,
+        int BatchIndex,
+        double LastLoss,
+        DateTime UpdatedAt
     );
 
     public static unsafe class Program
     {
-      public  static void Main2()
+        static uint DebugCallback(
+            DebugUtilsMessageSeverityFlagsEXT severity,
+            DebugUtilsMessageTypeFlagsEXT types,
+            DebugUtilsMessengerCallbackDataEXT* pCallbackData,
+            void* pUserData)
+        {
+            return Vk.False;
+        }
+
+        public static void Main2()
         {
             string manifestsDir = @"C:\LLModels\ImageToTextDatasets\manifests";
-            string datasetPath = Path.Combine(manifestsDir, "final_dataset.jsonl");
-            string tokenizerPath = Path.Combine(manifestsDir, "multimodal_bpe.json");
-            string weightsPath = Path.Combine(manifestsDir, "multimodal_vlm_v1.safetensors");
+            string binDatasetPath = Path.Combine(manifestsDir, "final_dataset_v2.bin");
+            string tokenizerPath = Path.Combine(manifestsDir, "multimodal_HYBSPEED.json");
+            string weightsPath = Path.Combine(manifestsDir, "multimodal_vlm_v2.safetensors");
+            string trainLogPath = Path.Combine(manifestsDir, "log_train.json");
 
-            if (!File.Exists(datasetPath) || !File.Exists(tokenizerPath))
-                throw new FileNotFoundException("Не найдены final_dataset.jsonl или multimodal_bpe.json.");
+            if (!File.Exists(binDatasetPath) || !File.Exists(tokenizerPath))
+                throw new FileNotFoundException("Не найдены final_dataset.bin или multimodal_bpe.json.");
 
-            // 1. Загружаем обученный двуязычный BPE-словарь
-            var tokenizer = new CustomBPETokenizer();
+            // 1. Загружаем словарь (из него нужен только padId и размер словаря)
+            var tokenizer = new HybridSeedTokenizer();
             tokenizer.LoadFromJson(tokenizerPath);
-
             int padId = tokenizer.SpecialTokens["[PAD]"];
-            int bosId = tokenizer.SpecialTokens["[BOS]"];
 
-            // Раздельные промпт-команды для переключения режима работы модели
-            int[] ocrPromptIds = new[] { bosId }.Concat(tokenizer.EncodeNoPacket("Read text: ")).ToArray();
-            int[] captionPromptIds = new[] { bosId }.Concat(tokenizer.EncodeNoPacket("Describe image: ")).ToArray();
+            // 2. Открываем бинарный датасет и считываем его параметры из заголовка
+            using var binReader = new BinaryDatasetReader(binDatasetPath);
+            int imageSize = binReader.ImageSize; // 448
+            int patchSize = binReader.PatchSize; // 16
+            Console.WriteLine($"Открыт бинарный датасет: {binReader.TotalRecords:N0} записей ({imageSize}x{imageSize}, патч {patchSize})");
 
-            // 2. Инициализация Vulkan (Float16)
+            // 3. Инициализация Vulkan (Float16)
             using var vk = Vk.GetApi();
-            var appInfo = new ApplicationInfo { SType = StructureType.ApplicationInfo, ApiVersion = Vk.Version12 };
-            var createInfo = new InstanceCreateInfo { SType = StructureType.InstanceCreateInfo, PApplicationInfo = &appInfo };
+            var appInfo = new ApplicationInfo
+            {
+                SType = StructureType.ApplicationInfo,
+                ApiVersion = Vk.Version12
+            };
+
+            var createInfo = new InstanceCreateInfo
+            {
+                SType = StructureType.InstanceCreateInfo,
+                PApplicationInfo = &appInfo
+            };
+
+#if DEBUG
+            string[] validationLayers = { "VK_LAYER_KHRONOS_validation" };
+            string[] extensions = { ExtDebugUtils.ExtensionName };
+
+            var debugCreateInfo = new DebugUtilsMessengerCreateInfoEXT
+            {
+                SType = StructureType.DebugUtilsMessengerCreateInfoExt,
+                MessageSeverity = DebugUtilsMessageSeverityFlagsEXT.ErrorBitExt |
+                                 DebugUtilsMessageSeverityFlagsEXT.WarningBitExt,
+                MessageType = DebugUtilsMessageTypeFlagsEXT.GeneralBitExt |
+                             DebugUtilsMessageTypeFlagsEXT.ValidationBitExt |
+                             DebugUtilsMessageTypeFlagsEXT.PerformanceBitExt,
+                PfnUserCallback = (DebugUtilsMessengerCallbackFunctionEXT)DebugCallback
+            };
+
+            createInfo.EnabledLayerCount = (uint)validationLayers.Length;
+            createInfo.PpEnabledLayerNames = (byte**)SilkMarshal.StringArrayToPtr(validationLayers);
+            createInfo.EnabledExtensionCount = (uint)extensions.Length;
+            createInfo.PpEnabledExtensionNames = (byte**)SilkMarshal.StringArrayToPtr(extensions);
+            createInfo.PNext = &debugCreateInfo;
+#endif
             if (vk.CreateInstance(&createInfo, null, out var instance) != Result.Success)
                 throw new Exception("Ошибка Vulkan Instance.");
 
+#if DEBUG
+            SilkMarshal.Free((nint)createInfo.PpEnabledLayerNames);
+            SilkMarshal.Free((nint)createInfo.PpEnabledExtensionNames);
+
+            if (!vk.TryGetInstanceExtension(instance, out ExtDebugUtils debugUtils))
+                throw new Exception("Не удалось загрузить VK_EXT_debug_utils.");
+
+            debugUtils.CreateDebugUtilsMessenger(instance, &debugCreateInfo, null, out var debugMessenger);
+#endif
             try
             {
                 var devices = VulkanDeviceDiscovery.GetSupportedDevices(vk, instance);
@@ -60,30 +122,26 @@ namespace MultimodalTrainer
                 string kernelsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "vulkan_kernels");
                 var nn = new NnVkGlob(vDevice, kernelsDir);
 
-                int rawVocabSize = Math.Max(tokenizer.InverseVocab.Count, tokenizer.VocabSize) + 128;
+                int rawVocabSize = Math.Max(tokenizer.VocabSize, tokenizer.VocabSize) + 128;
                 int vocabSize = ((rawVocabSize + vDevice.DeviceCount - 1) / vDevice.DeviceCount) * vDevice.DeviceCount;
 
-                // Разрешение 336x336 (сетка 21x21 = 441 визуальный токен): баланс между читаемостью текста и 6 ГБ VRAM
-                int imageSize = 336;
-                int patchSize = 16;
-                int numVisualTokens = (imageSize / patchSize) * (imageSize / patchSize); // 441
-                int patchElemsPerImg = numVisualTokens * patchSize * patchSize * 3;     // 441 * 768 = 338 688
-
-                // 3. Создаём MonarchImageReadLanguageModel
+                // 4. Создаём MonarchImageReadLanguageModel
                 using var model = new MonarchImageReadLanguageModel(
                     vDevice,
                     nn,
                     vocabSize: vocabSize,
                     imageSize: imageSize,
                     patchSize: patchSize,
-                    dVision: 256,
-                    visionHeads: 4,
-                    numVisionLayers: 3,
-                    dModel: 256,
-                    numQHeads: 8,
-                    numKvHeads: 2,
+                    dVision: 340,
+                    visionHeads: 5,
+                    numVisionLayers: 4,
+                    dModel: 460,
+                    numQHeads: 20,
+                    numKvHeads: 4,
                     numDecoderLayers: 4,
                     dropout: 0.1f);
+
+                int numVisualTokens = model.NumVisualTokens; // 196 после PixelUnshuffle 2x2
 
                 if (File.Exists(weightsPath))
                 {
@@ -94,112 +152,83 @@ namespace MultimodalTrainer
                 var allParams = model.Parameters();
                 Console.WriteLine($"Параметров модели: {allParams.Sum(p => (long)p.Size):N0} | Визуальных токенов: {numVisualTokens}");
 
+                // Гиперпараметры обучения
                 float adamEps = dataType == DataType.Float16 ? 1e-4f : 1e-8f;
-                int batchSize = 4;
-                int gradAccumSteps = 2; // Эффективный батч = 8 примеров
-                int maxAnswerTokens = 256; // Ограничение длины ответа для защиты 6 ГБ VRAM
+                int batchSize = 2;
+                int gradAccumSteps = 1;
+                int maxAnswerTokens = 256;
                 int totalEpochs = 1;
 
                 var optimizer = new AdamW(vDevice, nn, allParams, lr: 2.5e-4f, weightDecay: 0.05f, eps: adamEps);
                 optimizer.ZeroGrad();
 
+                // 5. Восстановление позиции через мгновенный SeekToRecord
+                int startEpoch = 1;
+                long skipRowsInStartEpoch = 0;
+                int startBatchIndex = 0;
+
+                if (File.Exists(trainLogPath) && File.Exists(weightsPath))
+                {
+                    try
+                    {
+                        var savedLog = JsonSerializer.Deserialize<TrainProgressLog>(File.ReadAllText(trainLogPath, Encoding.UTF8));
+                        if (savedLog != null)
+                        {
+                            startEpoch = Math.Max(1, savedLog.Epoch);
+                            skipRowsInStartEpoch = Math.Max(0, savedLog.ProcessedRows);
+                            startBatchIndex = Math.Max(0, savedLog.BatchIndex);
+                            Console.WriteLine($"Восстановление из log_train.json: Эпоха {startEpoch}, запись #{skipRowsInStartEpoch} (батч #{startBatchIndex})...");
+                        }
+                    }
+                    catch
+                    {
+                        Console.WriteLine("[WARN] Не удалось прочитать log_train.json, начинаем с 0-й записи.");
+                    }
+                }
+
                 Console.WriteLine("\n" + new string('=', 70));
-                Console.WriteLine("--> ФАЗА 3: Потоковое мультизадачное обучение (OCR + Caption, 336x336, FP16)");
+                Console.WriteLine($"--> ФАЗА 3: Бинарное буферизованное обучение ({imageSize}x{imageSize}, FP16)");
                 Console.WriteLine(new string('=', 70));
 
                 model.Train();
 
-                for (int epoch = 1; epoch <= totalEpochs; epoch++)
+                for (int epoch = startEpoch; epoch <= totalEpochs; epoch++)
                 {
-                    using var streamReader = new StreamReader(datasetPath, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, bufferSize: 1024 * 1024);
+                    long startOffsetRecord = (epoch == startEpoch) ? skipRowsInStartEpoch : 0;
+                    binReader.SeekToRecord(startOffsetRecord);
 
                     double runningLoss = 0.0;
                     int validSteps = 0;
-                    long processedRows = 0;
-                    int batchIndex = 0;
+                    long processedRows = startOffsetRecord;
+                    int batchIndex = (epoch == startEpoch) ? startBatchIndex : 0;
                     var sw = Stopwatch.StartNew();
 
-                    while (!streamReader.EndOfStream)
+                    // Фоновое чтение и подготовка первого батча из .bin
+                    Task<PreparedGpuBatch?> nextBatchTask = Task.Run(() =>
+                        binReader.ReadNextBatch(batchSize, maxAnswerTokens, numVisualTokens, padId));
+
+                    while (true)
                     {
-                        // 1. Потоково читаем пачку из batchSize (4) строк JSONL с диска
-                        var rawBatch = new List<FinalDatasetRow>(batchSize);
-                        while (rawBatch.Count < batchSize && !streamReader.EndOfStream)
-                        {
-                            string? line = streamReader.ReadLine();
-                            if (string.IsNullOrWhiteSpace(line)) continue;
-                            try
-                            {
-                                var row = JsonSerializer.Deserialize<FinalDatasetRow>(line);
-                                if (row != null && !string.IsNullOrEmpty(row.ImageBase64) && !string.IsNullOrEmpty(row.TokensBase64))
-                                    rawBatch.Add(row);
-                            }
-                            catch { }
-                        }
+                        PreparedGpuBatch? currentBatch = nextBatchTask.GetAwaiter().GetResult();
+                        if (currentBatch == null) break;
 
-                        if (rawBatch.Count == 0) break;
-                        int curBatch = rawBatch.Count;
+                        // Пока GPU считает currentBatch, CPU в фоне читает и распаковывает следующий батч
+                        nextBatchTask = Task.Run(() =>
+                            binReader.ReadNextBatch(batchSize, maxAnswerTokens, numVisualTokens, padId));
 
-                        // 2. Параллельно на CPU декодируем Base64 картинки в патчи и Base64 токены в int[]
-                        float[] patchesBatch = new float[curBatch * patchElemsPerImg];
-                        var textInList = new int[curBatch][];
-                        var targetsList = new int[curBatch][];
-                        int maxTextLen = 0;
+                        var logits = model.Forward(
+                            currentBatch.PatchesBatch,
+                            currentBatch.TextInBatch,
+                            currentBatch.CurBatch,
+                            currentBatch.MaxTextLen);
 
-                        Parallel.For(0, curBatch, b =>
-                        {
-                            var item = rawBatch[b];
-
-                            // Декодируем картинку
-                            byte[] imgBytes = Convert.FromBase64String(item.ImageBase64);
-                            float[] singlePatches = ImagePatchExtractor.ExtractPatchesFromBytes(imgBytes, imageSize, patchSize);
-                            Array.Copy(singlePatches, 0, patchesBatch, b * patchElemsPerImg, patchElemsPerImg);
-
-                            // Декодируем бинаризованные int[] токены ответа
-                            byte[] tokBytes = Convert.FromBase64String(item.TokensBase64);
-                            int tokCount = Math.Min(tokBytes.Length / sizeof(int), maxAnswerTokens);
-                            int[] answerIds = new int[tokCount];
-                            Buffer.BlockCopy(tokBytes, 0, answerIds, 0, tokCount * sizeof(int));
-
-                            // Выбираем промпт в зависимости от типа задачи ("ocr" или "caption")
-                            int[] prompt = item.TaskType.Equals("ocr", StringComparison.OrdinalIgnoreCase)
-                                ? ocrPromptIds
-                                : captionPromptIds;
-
-                            int textInLen = prompt.Length + Math.Max(0, answerIds.Length - 1);
-                            int[] textIn = new int[textInLen];
-                            Array.Copy(prompt, 0, textIn, 0, prompt.Length);
-                            if (answerIds.Length > 1)
-                                Array.Copy(answerIds, 0, textIn, prompt.Length, answerIds.Length - 1);
-
-                            int[] targets = new int[numVisualTokens + textInLen];
-                            Array.Fill(targets, padId);
-                            Array.Copy(answerIds, 0, targets, numVisualTokens + prompt.Length - 1, answerIds.Length);
-
-                            textInList[b] = textIn;
-                            targetsList[b] = targets;
-                        });
-
-                        for (int b = 0; b < curBatch; b++)
-                            if (textInList[b].Length > maxTextLen) maxTextLen = textInList[b].Length;
-
-                        // 3. Выравниваем батч по maxTextLen с помощью padId
-                        int totalSeqLen = numVisualTokens + maxTextLen;
-                        int[] textInBatch = new int[curBatch * maxTextLen];
-                        int[] targetsBatch = new int[curBatch * totalSeqLen];
-                        Array.Fill(textInBatch, padId);
-                        Array.Fill(targetsBatch, padId);
-
-                        for (int b = 0; b < curBatch; b++)
-                        {
-                            Array.Copy(textInList[b], 0, textInBatch, b * maxTextLen, textInList[b].Length);
-                            Array.Copy(targetsList[b], 0, targetsBatch, b * totalSeqLen, targetsList[b].Length);
-                        }
-
-                        //Используйте код с осторожностью.
-// 4. Прямой и обратный проход на GPU (CrossEntropyLoss или NASoftmaxCrossEntropyLoss)
-var logits = model.Forward(patchesBatch, textInBatch, curBatch, maxTextLen);
-                        using var loss = nn.CrossEntropyLoss(
-                        logits, targetsBatch, padId: padId, gradAccumSteps: gradAccumSteps);
+                        using var loss = nn.NASoftmaxCrossEntropyLoss(
+                            logits,
+currentBatch.TargetsBatch,
+padId: padId,
+gradAccumSteps: gradAccumSteps,
+k: 4.3f,
+batch_size: batchSize);
                         float lossVal = HostReturner.ToCpu(loss).First();
                         if (!float.IsNaN(lossVal) && !float.IsInfinity(lossVal))
                         {
@@ -208,34 +237,47 @@ var logits = model.Forward(patchesBatch, textInBatch, curBatch, maxTextLen);
                         }
                         AutoGrad.Backward(loss, nn);
                         batchIndex++;
-                        processedRows += curBatch;
+                        processedRows += currentBatch.CurBatch;
                         if (batchIndex % gradAccumSteps == 0)
                         {
-                            var (_, isValid) = nn.UnscaleAndClipGradNorm(allParams, maxNorm: 1.0f, lossScale: 1.0f);
+                            var (_, isValid) = nn.UnscaleAndClipGradNorm(allParams, maxNorm: 1.0f, lossScale: 4.0f);
                             if (isValid) optimizer.Step();
                             optimizer.ZeroGrad();
                         }
-                        // Вывод прогресса и автосохранение каждые 400 примеров (100 батчей по 4)
+                        // Автосохранение весов и обновление log_train.json каждые 100 батчей
                         if (batchIndex % 100 == 0 && validSteps > 0)
                         {
+                            double avgLoss = runningLoss / validSteps;
                             double speed = (100.0 * batchSize) / Math.Max(sw.Elapsed.TotalSeconds, 1e-6);
-                            Console.WriteLine($"[Эпоха {epoch}/{totalEpochs}] Строк {processedRows} | " +
-                            $"Loss: {runningLoss / validSteps:F4} | {speed:F2} img/s");
+                            Console.WriteLine($"[Эпоха {epoch}/{totalEpochs}] Строк {processedRows}/{binReader.TotalRecords} | " +
+                            $"Loss: {avgLoss:F4} | {speed:F2} img/s");
                             runningLoss = 0.0;
                             validSteps = 0;
                             sw.Restart();
                             SafeTensorsSerializer.Save(weightsPath, allParams, saveAsFloat16: true);
+                            SaveTrainLog(trainLogPath, new TrainProgressLog(epoch, processedRows, batchIndex, avgLoss, DateTime.Now));
                         }
                     }
                     SafeTensorsSerializer.Save(weightsPath, allParams, saveAsFloat16: true);
-                    Console.WriteLine($"--> Эпоха {epoch}/{totalEpochs} завершена! Веса сохранены в {weightsPath}.");
+                    SaveTrainLog(trainLogPath, new TrainProgressLog(epoch + 1, 0, 0, 0.0, DateTime.Now));
+                    Console.WriteLine($"--> Эпоха {epoch}/{totalEpochs} завершена! Веса и log_train.json сохранены.");
                 }
                 JITProgramCache.ClearCache();
             }
             finally
             {
+#if DEBUG
+debugUtils.DestroyDebugUtilsMessenger(instance, debugMessenger, null);
+#endif
                 vk.DestroyInstance(instance, null);
             }
+        }
+        private static void SaveTrainLog(string logPath, TrainProgressLog logData)
+        {
+            string tmpPath = logPath + ".tmp";
+            string json = JsonSerializer.Serialize(logData, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(tmpPath, json, Encoding.UTF8);
+            File.Move(tmpPath, logPath, overwrite: true);
         }
     }
 }

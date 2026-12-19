@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("LinearLaungeModInference")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+40acfcd18281b7a61f5bf1406d5acb1f48620ee5")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a94a439f68286e4059ba1827681fc50c308678ac")]
 [assembly: System.Reflection.AssemblyProductAttribute("LinearLaungeModInference")]
 [assembly: System.Reflection.AssemblyTitleAttribute("LinearLaungeModInference")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

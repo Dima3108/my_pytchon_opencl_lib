@@ -191,8 +191,30 @@ namespace cstorchvk.core
                     MemoryTypeIndex = FindMemoryType(_gpuInfos[i].PhysicalDevice, memReqs.MemoryTypeBits, memFlags)
                 };
 
-                _vk.AllocateMemory(_logicalDevices[i], &allocInfo, null, out vBuffer.DeviceMemories[i]);
-                _vk.BindBufferMemory(_logicalDevices[i], vBuffer.DeviceBuffers[i], vBuffer.DeviceMemories[i], 0);
+                var res = _vk.AllocateMemory(_logicalDevices[i], &allocInfo, null, out vBuffer.DeviceMemories[i]);
+
+                // Если VRAM (DeviceLocal) заполнена или фрагментирована — делаем Fallback в системную RAM (HostVisible)
+                if (res == Result.ErrorOutOfDeviceMemory && access == MemoryAccess.DeviceOnly)
+                {
+                    var fallbackFlags = MemoryPropertyFlags.HostVisibleBit | MemoryPropertyFlags.HostCoherentBit;
+                    allocInfo.MemoryTypeIndex = FindMemoryType(_gpuInfos[i].PhysicalDevice, memReqs.MemoryTypeBits, fallbackFlags);
+                    res = _vk.AllocateMemory(_logicalDevices[i], &allocInfo, null, out vBuffer.DeviceMemories[i]);
+                }
+
+                if (res != Result.Success)
+                {
+                    // Обязательно уничтожаем созданный выше VkBuffer, чтобы он не утек!
+                    _vk.DestroyBuffer(_logicalDevices[i], vBuffer.DeviceBuffers[i], null);
+                    vBuffer.DeviceBuffers[i] = default;
+                    throw new OutOfMemoryException($"[{nameof(CreateUniverseBuffer)}] Не удалось выделить {memReqs.Size} байт на GPU #{i}: {res}");
+                }
+
+                res = _vk.BindBufferMemory(_logicalDevices[i], vBuffer.DeviceBuffers[i], vBuffer.DeviceMemories[i], 0);
+                if (res != Result.Success)
+                {
+                    throw new InvalidOperationException($"[{nameof(CreateUniverseBuffer)}] Ошибка BindBufferMemory на GPU #{i}: {res}");
+                }
+
             }
 
             _bufferCache[bufferId] = vBuffer;
@@ -349,8 +371,16 @@ _vk.FreeMemory(_logicalDevices[i], vBuffer.DeviceMemories[i], null);
                 AllocationSize = memReqs.Size,
                 MemoryTypeIndex = FindMemoryType(_gpuInfos[devIndex].PhysicalDevice, memReqs.MemoryTypeBits, memFlags)
             };
-            _vk.AllocateMemory(_logicalDevices[devIndex], &allocInfo, null, out memory);
-            _vk.BindBufferMemory(_logicalDevices[devIndex], buffer, memory, 0);
+          var res=  _vk.AllocateMemory(_logicalDevices[devIndex], &allocInfo, null, out memory);
+            if (res != Result.Success)
+            {
+                throw new OutOfMemoryException($"[{nameof(CreateRawBuffer)}] ошщибка при алокации памяти {res}");
+            }
+           res= _vk.BindBufferMemory(_logicalDevices[devIndex], buffer, memory, 0);
+            if (res != Result.Success)
+            {
+                throw new OutOfMemoryException($"[{nameof(CreateRawBuffer)}] ошщибка при закрепление памяти {res}");
+            }
         }
 
         private void ExecuteSingleTimeCopy(int devIndex, Silk.NET.Vulkan.Buffer src, Silk.NET.Vulkan.Buffer dst, long size)
@@ -471,6 +501,9 @@ _vk.FreeMemory(_logicalDevices[i], vBuffer.DeviceMemories[i], null);
 
                 Device dev = _logicalDevices[i];
                 var devBindings = getBindingsForDevice(i);
+                if (devBindings.Length != kernel.BindingCount)
+                    throw new InvalidOperationException(
+                        $"[{nameof(DispatchInternal)}]Ядро '{kernel.Name}' ожидает {kernel.BindingCount} буферов, но передано {devBindings.Length}.");
 
                 // 1. Выделяем DescriptorSet
                 fixed (DescriptorSetLayout* pLayout = &kernel.DescriptorSetLayouts[i])

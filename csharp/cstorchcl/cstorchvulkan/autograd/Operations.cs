@@ -728,3 +728,146 @@ public class RepeatBatchOp : Op
         return new Tensor[] { gradInput };
     }
 }
+
+    public class BmmOp : Op
+    {
+        private readonly bool _transA;
+        private readonly bool _transB;
+        private readonly string _opId;
+
+        public BmmOp(
+            Tensor a, Tensor b, Tensor y,
+            bool transA, bool transB,
+            NnVkGlob engine, string opId)
+        {
+            Inputs = new[] { a, b };
+            Output = y;
+            Engine = engine;
+            _transA = transA;
+            _transB = transB;
+            _opId = opId;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            Tensor a = Inputs[0];
+            Tensor b = Inputs[1];
+
+            Tensor? gradA = null;
+            Tensor? gradB = null;
+
+            // 1. Градиент по A
+            if (a.RequiresGrad)
+            {
+                if (!_transA && !_transB)
+                    gradA = Engine.BatchedMatMul(gradOutput, b, transA: false, transB: true,layerId: $"{_opId}_bwd_a");
+                else if (!_transA && _transB)
+                    gradA = Engine.BatchedMatMul(gradOutput, b, transA: false, transB: false,layerId: $"{_opId}_bwd_a");
+                else if (_transA && !_transB)
+                    gradA = Engine.BatchedMatMul(b, gradOutput, transA: false, transB: true,layerId: $"{_opId}_bwd_a");
+                else
+                    gradA = Engine.BatchedMatMul(b, gradOutput, transA: true, transB: true,layerId: $"{_opId}_bwd_a");
+
+                // Если у A был batch == 1 (бродкастинг), сворачиваем батч в 1 матрицу
+                if (a.Shape[0] == 1 && gradA.Shape[0] > 1)
+                {
+                    var reducedA = new Tensor(a.Shape, a.Device, $"{_opId}_reduce_a", requiresGrad: false);
+                    Engine.ReduceColumnsSum(gradA.DataBuffer, reducedA.DataBuffer, (uint)gradA.Shape[0]);
+                    gradA = reducedA;
+                }
+            }
+
+            // 2. Градиент по B
+            if (b.RequiresGrad)
+            {
+                if (!_transA && !_transB)
+                    gradB = Engine.BatchedMatMul(a, gradOutput, transA: true, transB: false,layerId: $"{_opId}_bwd_b");
+                else if (!_transA && _transB)
+                    gradB = Engine.BatchedMatMul(gradOutput, a, transA: true, transB: false, layerId: $"{_opId}_bwd_b");
+                else if (_transA && !_transB)
+                    gradB = Engine.BatchedMatMul(a, gradOutput, transA: false, transB: false, layerId: $"{_opId}_bwd_b");
+                else
+                    gradB = Engine.BatchedMatMul(gradOutput, a, transA: true, transB: true, layerId: $"{_opId}_bwd_b");
+
+                // Если у B был batch == 1 (бродкастинг), сворачиваем батч в 1 матрицу
+                if (b.Shape[0] == 1 && gradB.Shape[0] > 1)
+                {
+                    var reducedB = new Tensor(b.Shape, b.Device, $"{_opId}_reduce_b", requiresGrad: false);
+                    Engine.ReduceColumnsSum(gradB.DataBuffer, reducedB.DataBuffer, (uint)gradB.Shape[0]);
+                    gradB = reducedB;
+                }
+            }
+
+            return new Tensor[] { gradA!, gradB! };
+        }
+    }
+namespace cstorchvk.autograd
+{
+    public class AddBiasOp : Op
+    {
+        private readonly string _opId;
+
+        public AddBiasOp(Tensor x, Tensor bias, Tensor y, NnVkGlob engine, string opId)
+        {
+            Inputs = new[] { x, bias };
+            Output = y;
+            Engine = engine;
+            _opId = opId;
+        }
+
+        public override Tensor[] Backward(Tensor gradOutput)
+        {
+            Tensor x = Inputs[0];
+            Tensor bias = Inputs[1];
+
+            Tensor? gradX = null;
+            Tensor? gradBias = null;
+
+            if (x.RequiresGrad)
+            {
+                gradX = new Tensor(x.Shape, x.Device, $"{_opId}_grad_x", requiresGrad: false);
+                Array.Copy(gradOutput.DataBuffer.ShardElementCounts, gradX.DataBuffer.ShardElementCounts, x.Device.DeviceCount);
+                Array.Copy(gradOutput.DataBuffer.ShardSizesBytes, gradX.DataBuffer.ShardSizesBytes, x.Device.DeviceCount);
+                x.Device.CopyBuffer(gradOutput.DataBuffer, gradX.DataBuffer);
+            }
+
+            if (bias.RequiresGrad)
+            {
+                gradBias = new Tensor(bias.Shape, bias.Device, $"{_opId}_grad_bias", requiresGrad: false);
+                uint totalRows = (uint)(x.Size / bias.Size);
+                Engine.ReduceColumnsSum(gradOutput.DataBuffer, gradBias.DataBuffer, totalRows);
+            }
+
+            return new Tensor[] { gradX!, gradBias! };
+        }
+    }
+}
+namespace cstorchvk.autograd
+{
+    public class AllGatherColumnsOp : Op
+    {
+        public AllGatherColumnsOp(Tensor shardedX, Tensor fullX, NnVkGlob engine)
+        {
+            Inputs = new[] { shardedX };
+            Output = fullX;
+            Engine = engine;
+        }
+
+        public override Tensor[] Backward(Tensor partialFullGradX)
+        {
+            Tensor shardedX = Inputs[0];
+            var gradX = new Tensor(shardedX.Shape, shardedX.Device, $"{shardedX.TensorID}_grad", requiresGrad: false);
+            Array.Copy(shardedX.DataBuffer.ShardElementCounts, gradX.DataBuffer.ShardElementCounts, shardedX.Device.DeviceCount);
+            Array.Copy(shardedX.DataBuffer.ShardSizesBytes, gradX.DataBuffer.ShardSizesBytes, shardedX.Device.DeviceCount);
+
+            uint totalRows = (uint)(shardedX.Size / shardedX.Shape[^1]);
+            uint totalCols = (uint)shardedX.Shape[^1];
+
+            // Суммируем частичные градиенты со всех GPU и раскладываем по шардам X
+            Engine.AllReduceScatterColumns(partialFullGradX.DataBuffer, gradX.DataBuffer, totalRows, totalCols);
+
+            return new[] { gradX };
+        }
+    }
+}
+

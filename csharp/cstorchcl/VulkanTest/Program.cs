@@ -149,6 +149,9 @@ tens.InitGradient();
         static unsafe void Main(string[] args)
         {
             //GemmaTest();
+            //  Program2.Main2(args);
+            //Program3.Run2();
+            //Program3.Run();
             MonarchLinearTest.Run();
            // Program3.Run2();
             return;

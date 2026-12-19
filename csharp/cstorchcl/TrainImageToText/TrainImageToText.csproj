@@ -10,7 +10,6 @@
 
   <ItemGroup>
     <PackageReference Include="ParquetSharp" Version="26.0.0" />
-    <PackageReference Include="SixLabors.ImageSharp" Version="4.1.4" />
   </ItemGroup>
 
   <ItemGroup>

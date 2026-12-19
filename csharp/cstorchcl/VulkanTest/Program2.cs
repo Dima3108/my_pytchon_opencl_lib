@@ -74,10 +74,11 @@ namespace VulkanTest
                 float[] analyticalGradW1 = HostReturner.ToCpuGrad(fc1.Weight);
                 float[] analyticalGradGamma = HostReturner.ToCpuGrad(rmsGamma);
                 float[] analyticalGradX = HostReturner.ToCpuGrad(x);
-
+                float[] analyticalGradLogits = HostReturner.ToCpuGrad(fc2.Weight);
                 Console.WriteLine($"Норма градиента fc1.Weight.First(): {analyticalGradW1.First():E4}");
                 Console.WriteLine($"Норма градиента rms1.Gamma.First(): {analyticalGradGamma.First():E4}");
                 Console.WriteLine($"Норма градиента input_x.First():    {analyticalGradX.First():E4}");
+                Console.WriteLine($"Норма градиента fc2.First():    {analyticalGradLogits.First():E4}");
 
                 // 3. ЧИСЛЕННАЯ ПРОВЕРКА ГРАДИЕНТА (Gradient Check для элемента fc1.Weight[0])
                 // 3. ЧИСЛЕННАЯ ПРОВЕРКА ГРАДИЕНТА (Gradient Check для нулевого элемента fc1.Weight)
